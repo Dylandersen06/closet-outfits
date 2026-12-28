@@ -46,6 +46,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
   const [organize, setOrganize] = useState(false);
   const [picked, setPicked] = useState(new Set());
   const [collapsed, setCollapsed] = useState(new Set());
+  const [focus, setFocus] = useState(null); // a section opened with "See all"
 
   const working = items.filter((i) => i.status === 'tagging');
   const q = query.trim().toLowerCase();
@@ -55,6 +56,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
       )
     : items;
   const groups = groupItems(filtered, sortBy);
+  const railMode = sortBy === 'type' && !q && !organize;
 
   const togglePick = (id) => {
     const next = new Set(picked);
@@ -84,13 +86,9 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
 
   return (
     <section>
-      <p className="summary" aria-label="What's in your closet">
-        {summary.map(([label, n], k) => (
-          <span key={label} className="stat">{k > 0 && <span className="dot" aria-hidden="true">·</span>}<strong>{n}</strong> {label}</span>
-        ))}
-        {items.filter((i) => !i.category && i.status !== 'tagging').length > 0 && (
-          <span className="stat warn"><span className="dot" aria-hidden="true">·</span><strong>{items.filter((i) => !i.category && i.status !== 'tagging').length}</strong> to sort</span>
-        )}
+      <p className="total">
+        <strong>{items.filter((i) => i.status !== 'tagging').length}</strong> pieces
+        {summary.length > 0 && <span> · {summary.length} sections</span>}
       </p>
 
       <div className="closetBar">
@@ -152,7 +150,38 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
 
       {groups.length === 0 && q && <p className="hint">Nothing matches “{query}”.</p>}
 
-      {groups.map((g) => (
+      {railMode && !focus ? (
+        groups.map((g) => (
+          <div key={g.key} className="rail">
+            <div className="railHead">
+              <h2>{g.label} <span className="count">{g.items.length}</span></h2>
+              {g.items.length > 3 && (
+                <button className="seeAll" onClick={() => setFocus(g.key)}>See all</button>
+              )}
+            </div>
+            <div className="railTrack">
+              <div className="rod" aria-hidden="true" />
+              <div className="railItems">
+                {g.items.map((i) => (
+                  <button key={i.id} className="hanging" onClick={() => onOpen(i.id)}>
+                    <Hook />
+                    <span className="hangPhoto"><img src={i.image} alt={i.name || 'Clothing item'} /></span>
+                    <span className="hangName">{i.name || 'Unnamed'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))
+      ) : (
+        <>
+          {focus && (
+            <button className="back" onClick={() => setFocus(null)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              All sections
+            </button>
+          )}
+          {(focus ? groups.filter((g) => g.key === focus) : groups).map((g) => (
         <div key={g.key} className="group">
           <button className="groupHead" onClick={() => toggleGroup(g.key)} aria-expanded={!collapsed.has(g.key)}>
             <span>{g.label}</span>
@@ -192,8 +221,19 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
             </div>
           )}
         </div>
-      ))}
+          ))}
+        </>
+      )}
     </section>
   );
 }
 
+
+function Hook() {
+  return (
+    <svg className="hook" viewBox="0 0 40 22" width="40" height="22" aria-hidden="true">
+      <path d="M20 2 a4 4 0 1 1 -4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M20 6 L20 9 L4 20 L36 20 L20 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}

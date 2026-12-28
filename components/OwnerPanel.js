@@ -10,30 +10,6 @@ export default function OwnerPanel() {
   const [who, setWho] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [render, setRender] = useState(null);
-  const [savingRender, setSavingRender] = useState(false);
-
-  useEffect(() => {
-    fetch('/api/owner/settings', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setRender(d.render))
-      .catch(() => {});
-  }, []);
-
-  async function chooseRender(v) {
-    const before = render;
-    setRender(v);
-    setSavingRender(true);
-    try {
-      const res = await jsonPost('/api/owner/settings', { render: v });
-      if (!res.ok) throw new Error();
-    } catch {
-      setRender(before);
-    } finally {
-      setSavingRender(false);
-    }
-  }
-
   async function load() {
     try {
       const res = await fetch('/api/owner/stats', { cache: 'no-store' });
@@ -80,21 +56,6 @@ export default function OwnerPanel() {
             <div><strong>{stats.usage.scan}</strong><span>photo scans this month</span></div>
             <div><strong>{stats.usage.style}</strong><span>outfit requests this month</span></div>
             <div><strong>{stats.usage.render || 0}</strong><span>hanger photos this month</span></div>
-          </div>
-
-          <div className="field" role="group" aria-label="Hanger photo quality">
-            <span className="fieldLabel">Hanger photos</span>
-            <div className="tags">
-              <button type="button" className={render === 'budget' ? 'tag on' : 'tag'} aria-pressed={render === 'budget'} onClick={() => chooseRender('budget')} disabled={savingRender || !render}>
-                Budget · about 1¢
-              </button>
-              <button type="button" className={render === 'standard' ? 'tag on' : 'tag'} aria-pressed={render === 'standard'} onClick={() => chooseRender('standard')} disabled={savingRender || !render}>
-                Standard · about 3.4¢
-              </button>
-            </div>
-            <small className="hint">
-              Applies to new pieces right away. If Budget can’t draw a piece, that piece uses Standard automatically.
-            </small>
           </div>
 
           <div className="field">

@@ -2,7 +2,7 @@
 export default function Story() {
   return (
     <aside className="story" aria-labelledby="story-title">
-      <span className="eyebrow">How Closet started</span>
+      <span className="eyebrow">How Hanger started</span>
       <h2 id="story-title">An aunt with an idea. A nephew who could build it.</h2>
       <p>
         It started the way most good ideas do: with an aunt standing in front of a full closet, convinced she had
@@ -15,7 +15,7 @@ export default function Story() {
       </p>
       <p className="signoff">One good idea, one late-night build, and a closet that finally makes sense.</p>
       <p className="hint small">
-        Closet is open source.{' '}
+        Hanger is open source.{' '}
         <a href="https://github.com/Dylandersen06/closet-outfits" target="_blank" rel="noopener noreferrer">See the code</a>.
       </p>
     </aside>

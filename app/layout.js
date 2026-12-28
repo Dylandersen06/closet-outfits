@@ -1,15 +1,15 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Closet',
-  description: 'Snap your clothes, get them sorted, and get outfits made for you.',
+  title: 'Hanger',
+  description: 'Snap your clothes. Hanger sorts them, hangs them up, and picks your outfits.',
   manifest: '/manifest.json',
 };
 
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f5f0e8',
+  themeColor: '#faf8f5',
 };
 
 export default function RootLayout({ children }) {
@@ -20,7 +20,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,500..600&family=Instrument+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         />
         <link rel="apple-touch-icon" href="/icon.svg" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

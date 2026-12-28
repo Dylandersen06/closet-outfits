@@ -32,7 +32,7 @@ export default function AuthScreen({ onDone, onSkip }) {
   return (
     <main className="app authWrap">
       <form className="auth" onSubmit={submit}>
-        <h1 className="wordmark">Closet</h1>
+        <h1 className="wordmark">Hanger</h1>
         <p className="hint">Snap your clothes, and get outfits picked for wherever you’re headed. Make an account so your closet follows you to any phone or computer.</p>
         <div className="tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'tab on' : 'tab'} onClick={() => setMode('signup')}>

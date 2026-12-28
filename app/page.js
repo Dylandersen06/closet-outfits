@@ -413,33 +413,31 @@ export default function Home() {
 
   const editItem = editing ? byId[editing] : null;
   const TABS = [
-    ['closet', 'Closet', items.length],
-    ['outfits', 'Get dressed'],
-    ['saved', 'Saved', saved.length],
-    ['account', me.owner ? 'Owner' : me.plan === 'xl' ? 'Account · XL' : me.plan === 'pro' ? 'Account · Pro' : 'Account'],
+    ['closet', 'Closet'],
+    ['outfits', 'Dress me'],
+    ['saved', 'Saved'],
+    ['account', me.owner ? 'Owner' : 'Me'],
   ];
 
   return (
     <main className="app">
       <header className="top">
-        <div className="brand">
-          <span className="wordmark">Closet</span>
-          <span className="tagline">your wardrobe, styled</span>
-        </div>
-        <button className="btn primary" onClick={openCamera}>
-          <CameraIcon /> Add clothes
-        </button>
+        <span className="wordmark">Hanger</span>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       </header>
 
-      <nav className="tabs" aria-label="Sections">
+      <nav className="tabbar" aria-label="Sections">
         {TABS.map(([id, label, n]) => (
-          <button key={id} className={tab === id ? 'tab on' : 'tab'} onClick={() => setTab(id)} aria-pressed={tab === id}>
-            {label}
-            {n ? <span className="tabCount">{n}</span> : null}
+          <button key={id} className={tab === id ? 'tabBtn on' : 'tabBtn'} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}>
+            <TabIcon id={id} />
+            <span>{label}</span>
+            {n ? <span className="tabBadge">{n}</span> : null}
           </button>
         ))}
       </nav>
+      <button className="fab" onClick={openCamera} aria-label="Take photos of clothes">
+        <CameraIcon />
+      </button>
 
       {me.profiles && !signedIn && (
         <p className="note">
@@ -512,5 +510,27 @@ export default function Home() {
         <EditSheet item={editItem} onChange={(patch) => updateItem(editItem.id, patch)} onRemove={() => removeItems(new Set([editItem.id]))} onClose={() => setEditing(null)} />
       )}
     </main>
+  );
+}
+
+function TabIcon({ id }) {
+  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' };
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      {id === 'closet' && (
+        <>
+          <path {...common} d="M12 4.5a2 2 0 1 1-2 2" />
+          <path {...common} d="M12 6.5v2L3 15.5h18L12 8.5" />
+        </>
+      )}
+      {id === 'outfits' && <path {...common} d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z" />}
+      {id === 'saved' && <path {...common} d="M12 20s-7-4.4-9-8.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 4.6C19 15.6 12 20 12 20z" />}
+      {id === 'account' && (
+        <>
+          <circle {...common} cx="12" cy="8.5" r="3.5" />
+          <path {...common} d="M5 20c1.2-3.6 4-5.3 7-5.3s5.8 1.7 7 5.3" />
+        </>
+      )}
+    </svg>
   );
 }
