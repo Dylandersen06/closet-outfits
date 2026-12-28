@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { jsonPost } from './shared';
+import { jsonPost, FITS } from './shared';
 import Story from './Story';
 
 export default function AuthScreen({ onDone, onSkip }) {
@@ -9,6 +9,7 @@ export default function AuthScreen({ onDone, onSkip }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [fit, setFit] = useState('any');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -17,7 +18,7 @@ export default function AuthScreen({ onDone, onSkip }) {
     setError('');
     setBusy(true);
     try {
-      const res = await jsonPost(mode === 'signup' ? '/api/auth/signup' : '/api/auth/login', { username, password, displayName });
+      const res = await jsonPost(mode === 'signup' ? '/api/auth/signup' : '/api/auth/login', { username, password, displayName, fit });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Something went wrong.');
       await onDone(data);
@@ -46,6 +47,19 @@ export default function AuthScreen({ onDone, onSkip }) {
             <span className="fieldLabel">Your name</span>
             <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" placeholder="e.g. Dylan" />
           </label>
+        )}
+        {mode === 'signup' && (
+          <div className="field" role="group" aria-label="Who are we styling?">
+            <span className="fieldLabel">Who are we styling?</span>
+            <div className="tags">
+              {FITS.map(([id, label]) => (
+                <button key={id} type="button" className={fit === id ? 'tag on' : 'tag'} aria-pressed={fit === id} onClick={() => setFit(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <small className="hint">Sets the mannequin’s shape and the kind of outfits we suggest. You can change it anytime.</small>
+          </div>
         )}
         <label className="field">
           <span className="fieldLabel">Username</span>

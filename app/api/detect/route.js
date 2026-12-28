@@ -8,7 +8,8 @@ const CATEGORIES = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory']
 
 const PROMPT = `You are sorting clothes in someone's closet from a photo.
 The photo may show ONE clothing item or SEVERAL (a pile, a bed of clothes laid out, a rack, a shelf).
-Find every separate clothing item, shoe or accessory you can clearly see (up to 25). Count a pair of shoes as one item.
+Find every separate clothing item, shoe or accessory you can clearly see (up to 25), even when they overlap or sit in a pile. Count a pair of shoes as one item.
+Use logos, labels, tags and colors to tell pieces apart and to name them. Only give a brand you can actually see evidence of; never guess one.
 Ignore people's faces, furniture, hangers and the background.
 
 For each item give a bounding box as [left, top, right, bottom] in a 0-1000 scale of the photo's width and height,
@@ -17,7 +18,8 @@ drawn snugly around that one item.
 Reply with ONLY a JSON object, no other text:
 {"items":[{
   "box": [left, top, right, bottom],
-  "name": "short name, e.g. Black denim jacket",
+  "name": "short name, e.g. Black Levi's denim jacket",
+  "brand": "the brand if a logo, label, tag or signature design makes it clear (e.g. Nike, Patagonia, Levi's), else empty",
   "category": one of ${JSON.stringify(CATEGORIES)},
   "type": "specific type, e.g. t-shirt, hoodie, jeans, sneakers, cap",
   "colors": ["main color", "second color if any"],
@@ -74,6 +76,7 @@ export async function POST(req) {
         box: [l, t, r, b],
         category: CATEGORIES.includes(it.category) ? it.category : 'top',
         colors: Array.isArray(it.colors) ? it.colors.slice(0, 3) : [],
+        brand: it.brand ? String(it.brand).slice(0, 40) : '',
       };
     });
     return NextResponse.json({ items });

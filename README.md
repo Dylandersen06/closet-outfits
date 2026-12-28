@@ -52,6 +52,12 @@ Add `OWNER_USERNAMES` in Vercel → Settings → Environment Variables with your
 Account tab with sign-up numbers, this month's AI use, and a way to give someone Pro for free.
 Redeploy after changing it.
 
+## License
+
+Closet is open source under the GNU AGPL v3 (see LICENSE.md), because the on-device
+background remover it uses (@imgly/background-removal) is AGPL. Keep this repository public,
+or buy a commercial license from IMG.LY, if you change that.
+
 ## Run it locally
 
 ```bash

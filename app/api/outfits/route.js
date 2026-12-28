@@ -21,9 +21,11 @@ export async function POST(req) {
   const g = await gate('style');
   if (!g.ok) return g.res;
 
+  const fit = ['mens', 'womens'].includes(body.fit) ? body.fit : 'any';
+  const who = fit === 'mens' ? "I usually wear men's clothing. " : fit === 'womens' ? "I usually wear women's clothing. " : '';
   const today = new Date().toISOString().slice(0, 10);
   const prompt = `You are a friendly, sharp personal stylist. Today is ${today}.
-Here is what I said about where I'm going or what I'm doing (my own words, maybe voice-typed):
+${who}Here is what I said about where I'm going or what I'm doing (my own words, maybe voice-typed):
 """${ask}"""
 
 1. If I named a specific restaurant, bar, venue, school, event or place, search the web for it to learn what kind of place it is,

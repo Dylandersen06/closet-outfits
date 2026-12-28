@@ -50,7 +50,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
   const q = query.trim().toLowerCase();
   const filtered = q
     ? items.filter((i) =>
-        [i.name, i.type, CAT_LABEL[i.category], ...(i.colors || []), i.style, i.pattern].join(' ').toLowerCase().includes(q)
+        [i.name, i.brand, i.type, CAT_LABEL[i.category], ...(i.colors || []), i.style, i.pattern].join(' ').toLowerCase().includes(q)
       )
     : items;
   const groups = groupItems(filtered, sortBy);
@@ -97,7 +97,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
           type="search"
           className="search"
           aria-label="Search your closet"
-          placeholder="Search: black, hoodie, jeans…"
+          placeholder="Search: black, Nike, hoodie…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -180,6 +180,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
                     <span className="cardText">
                       <strong>{i.name || 'Tap to sort'}</strong>
                       <small>
+                        {i.brand ? `${i.brand} · ` : ''}
                         {i.category ? CAT_LABEL[i.category] : 'Needs sorting'}
                         {i.colors?.length ? ` · ${i.colors.join(', ')}` : ''}
                       </small>

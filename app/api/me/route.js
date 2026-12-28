@@ -20,6 +20,7 @@ export async function GET() {
     displayName: record.displayName,
     plan: isOwner(user) ? 'owner' : record.plan === 'pro' ? 'pro' : 'free',
     owner: isOwner(user),
+    fit: record.fit || 'any',
     hasBilling: Boolean(record.stripeCustomer),
     usage: await getUsage(user),
   });

@@ -8,6 +8,8 @@ import ClosetView from '../components/ClosetView';
 import OutfitsView from '../components/OutfitsView';
 import AccountView from '../components/AccountView';
 import AuthScreen from '../components/AuthScreen';
+import CameraSheet from '../components/CameraSheet';
+import { studioPhoto, warmUpStudio } from '../lib/studio';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -23,6 +25,9 @@ export default function Home() {
   const [busy, setBusy] = useState(0);
   const [phoneItems, setPhoneItems] = useState(0);
   const [moving, setMoving] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [localFit, setLocalFit] = useState('any');
+  const queue = useRef(Promise.resolve());
   const fileRef = useRef(null);
   const state = useRef({ items: [], saved: [] });
   const saveTimer = useRef(null);
@@ -32,6 +37,17 @@ export default function Home() {
   cloudRef.current = signedIn;
   // AI needs a key on the server, and an account when accounts are switched on.
   const aiReady = Boolean(me?.ai && (!me?.profiles || signedIn));
+  const fit = signedIn ? me?.fit || 'any' : localFit;
+
+  async function changeFit(next) {
+    if (signedIn) {
+      setMe((m) => ({ ...m, fit: next }));
+      await jsonPost('/api/profile', { fit: next }, 'PATCH').catch(() => {});
+    } else {
+      setLocalFit(next);
+      set('fit', next);
+    }
+  }
 
   // ---------- loading ----------
   async function refreshMe() {
@@ -56,6 +72,7 @@ export default function Home() {
 
       const info = await refreshMe();
       const localItems = (await get('items')) || [];
+      setLocalFit((await get('fit')) || 'any');
       if (info.user) {
         const res = await fetch('/api/closet', { cache: 'no-store' });
         if (res.ok) {
@@ -108,23 +125,31 @@ export default function Home() {
   const needSignIn = (text) => setMessage({ text: text || 'Sign in to use the AI features.', action: 'signin' });
 
   // ---------- adding photos (one or many items per photo) ----------
-  async function onFiles(e) {
+  // Photos go into a line and are handled one after another, so the camera never has to wait.
+  function enqueue(files) {
+    setMessage(null);
+    setBusy((b) => b + files.length);
+    for (const f of files) {
+      queue.current = queue.current
+        .then(() => addPhoto(f))
+        .catch(() => setMessage({ text: "One photo couldn't be added. Try it again." }))
+        .finally(() => setBusy((b) => b - 1));
+    }
+    queue.current = queue.current.then(() => (cloudRef.current ? refreshMe() : null));
+  }
+
+  function onFiles(e) {
     const files = [...(e.target.files || [])];
     e.target.value = '';
     if (!files.length) return;
     setTab('closet');
-    setMessage(null);
-    setBusy((b) => b + files.length);
-    for (const f of files) {
-      try {
-        await addPhoto(f);
-      } catch {
-        setMessage({ text: "One photo couldn't be added. Try it again." });
-      } finally {
-        setBusy((b) => b - 1);
-      }
-    }
-    if (signedIn) refreshMe();
+    enqueue(files);
+  }
+
+  function openCamera() {
+    warmUpStudio();
+    setTab('closet');
+    setCamera(true);
   }
 
   async function addPhoto(file) {
@@ -147,13 +172,17 @@ export default function Home() {
     const made = [];
     if (found.length) {
       for (const f of found) {
-        const image = await storeImage(await cropImage(photo, f.box));
+        const studio = await studioPhoto(await cropImage(photo, f.box, 1000));
+        const image = await storeImage(studio.image);
+        const cutout = studio.cutout ? await storeImage(studio.cutout) : null;
         const { box, ...tags } = f;
-        made.push({ ...tags, id: uid(), image, status: 'done', added: Date.now() });
+        made.push({ ...tags, id: uid(), image, ...(cutout ? { cutout } : {}), status: 'done', added: Date.now() });
       }
     } else {
-      const image = await storeImage(await shrinkDataUrl(photo));
-      made.push({ id: uid(), image, status: 'manual', name: '', category: null, colors: [], added: Date.now() });
+      const studio = await studioPhoto(await shrinkDataUrl(photo, 1000));
+      const image = await storeImage(studio.image);
+      const cutout = studio.cutout ? await storeImage(studio.cutout) : null;
+      made.push({ id: uid(), image, ...(cutout ? { cutout } : {}), status: 'manual', name: '', category: null, colors: [], added: Date.now() });
     }
     commit([...made, ...state.current.items.filter((i) => i.id !== placeholderId)]);
     if (found.length > 1) setMessage({ text: `Found ${found.length} pieces in that photo and added them all.` });
@@ -190,7 +219,11 @@ export default function Home() {
       const moved = [];
       for (const it of local) {
         if (!it.image?.startsWith('data:')) continue;
-        moved.push({ ...it, image: await storeImage(it.image) });
+        moved.push({
+          ...it,
+          image: await storeImage(it.image),
+          ...(it.cutout?.startsWith('data:') ? { cutout: await storeImage(it.cutout) } : {}),
+        });
       }
       const nextItems = [...moved, ...state.current.items];
       const ids = new Set(nextItems.map((i) => i.id));
@@ -242,7 +275,7 @@ export default function Home() {
           <span className="wordmark">Closet</span>
           <span className="tagline">your wardrobe, styled</span>
         </div>
-        <button className="btn primary" onClick={() => fileRef.current?.click()}>
+        <button className="btn primary" onClick={openCamera}>
           <CameraIcon /> Add clothes
         </button>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
@@ -271,7 +304,7 @@ export default function Home() {
           </button>
         </p>
       )}
-      {busy > 0 && <p className="note">Working on {busy} photo{busy > 1 ? 's' : ''}… finding and sorting each piece.</p>}
+      {busy > 0 && <p className="note">Working on {busy} photo{busy > 1 ? 's' : ''}… finding each piece, cleaning up the photo and sorting it.</p>}
       {message && (
         <p className="note rowNote">
           <span>{message.text}</span>
@@ -285,7 +318,7 @@ export default function Home() {
       )}
 
       {tab === 'closet' && (
-        <ClosetView items={items} loaded={loaded} onOpen={setEditing} onAdd={() => fileRef.current?.click()} onMove={updateMany} onRemove={removeItems} />
+        <ClosetView items={items} loaded={loaded} onOpen={setEditing} onAdd={openCamera} onMove={updateMany} onRemove={removeItems} />
       )}
 
       {tab === 'outfits' && (
@@ -297,6 +330,7 @@ export default function Home() {
           onSave={toggleSave}
           onNeedPro={(t) => { needPro(t); refreshMe(); }}
           onNeedSignIn={needSignIn}
+          fit={fit}
         />
       )}
 
@@ -307,14 +341,18 @@ export default function Home() {
           ) : (
             <div className="outfits">
               {saved.map((o, n) => (
-                <OutfitCard key={n} o={o} byId={byId} saved onSave={() => toggleSave(o)} />
+                <OutfitCard key={n} o={o} byId={byId} fit={fit} saved onSave={() => toggleSave(o)} />
               ))}
             </div>
           )}
         </section>
       )}
 
-      {tab === 'account' && <AccountView me={me} onSignIn={() => setShowAuth(true)} onSignOut={signOut} />}
+      {tab === 'account' && <AccountView me={me} fit={fit} onFit={changeFit} onSignIn={() => setShowAuth(true)} onSignOut={signOut} />}
+
+      {camera && (
+        <CameraSheet onShot={(f) => enqueue([f])} onPickFiles={enqueue} onClose={() => setCamera(false)} working={busy} />
+      )}
 
       {editItem && (
         <EditSheet item={editItem} onChange={(patch) => updateItem(editItem.id, patch)} onRemove={() => removeItems(new Set([editItem.id]))} onClose={() => setEditing(null)} />

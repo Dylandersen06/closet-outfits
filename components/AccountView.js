@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { jsonPost } from './shared';
+import { jsonPost, FITS } from './shared';
 import Story from './Story';
 import OwnerPanel from './OwnerPanel';
 
@@ -25,7 +25,22 @@ function Meter({ label, used, limit }) {
   );
 }
 
-export default function AccountView({ me, onSignIn, onSignOut }) {
+function FitPicker({ fit, onFit }) {
+  return (
+    <div className="field" role="group" aria-label="Who are we styling?">
+      <span className="fieldLabel">Who are we styling?</span>
+      <div className="tags">
+        {FITS.map(([id, label]) => (
+          <button key={id} type="button" className={fit === id ? 'tag on' : 'tag'} aria-pressed={fit === id} onClick={() => onFit(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function AccountView({ me, fit, onFit, onSignIn, onSignOut }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
@@ -48,6 +63,7 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
       <section className="account">
         <h2 className="section">Account</h2>
         <p className="hint">Accounts aren’t switched on for this app yet, so your closet is saved on this device.</p>
+        <FitPicker fit={fit} onFit={onFit} />
         <Story />
       </section>
     );
@@ -59,6 +75,7 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
         <h2 className="section">Account</h2>
         <p className="hint">Make an account to save your closet everywhere and use the AI stylist.</p>
         <button className="btn primary" onClick={onSignIn}>Create account or sign in</button>
+        <FitPicker fit={fit} onFit={onFit} />
         <Story />
       </section>
     );
@@ -78,6 +95,7 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
         </div>
         <button className="btn ghost small" onClick={onSignOut}>Sign out</button>
       </div>
+      <FitPicker fit={fit} onFit={onFit} />
 
       {me.owner ? (
         <div className="plan current">

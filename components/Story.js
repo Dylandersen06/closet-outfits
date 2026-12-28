@@ -14,6 +14,10 @@ export default function Story() {
         looks up the restaurant before you get there, the closet that follows you from phone to laptop.
       </p>
       <p className="signoff">One good idea, one late-night build, and a closet that finally makes sense.</p>
+      <p className="hint small">
+        Closet is open source.{' '}
+        <a href="https://github.com/Dylandersen06/closet-outfits" target="_blank" rel="noopener noreferrer">See the code</a>.
+      </p>
     </aside>
   );
 }

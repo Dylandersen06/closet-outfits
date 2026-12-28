@@ -43,7 +43,7 @@ function useVoice(onText) {
   return { supported, listening, toggle };
 }
 
-export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onNeedPro, onNeedSignIn }) {
+export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onNeedPro, onNeedSignIn, fit = 'any' }) {
   const [ask, setAsk] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // {ask, place, dressCode, vibe, tip, sources, outfits}
@@ -63,7 +63,7 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
     setBusy(true);
     try {
       if (!aiReady) throw Object.assign(new Error(), { local: true });
-      const res = await jsonPost('/api/outfits', { items: sorted, ask: text });
+      const res = await jsonPost('/api/outfits', { items: sorted, ask: text, fit });
       const data = await res.json();
       if (res.status === 401) return onNeedSignIn(data.message);
       if (res.status === 402) return onNeedPro(data.message);
@@ -148,7 +148,7 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
           </div>
           <div className="outfits">
             {result.outfits.map((o, n) => (
-              <OutfitCard key={n} o={o} byId={byId} saved={isSaved(o)} onSave={() => onSave(o)} />
+              <OutfitCard key={`${result.ask}-${n}`} o={o} byId={byId} fit={fit} saved={isSaved(o)} onSave={() => onSave(o)} />
             ))}
           </div>
         </div>

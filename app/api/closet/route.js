@@ -6,12 +6,14 @@ import { currentUser } from '../../../lib/server/auth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const KEEP = ['id', 'image', 'name', 'category', 'type', 'colors', 'pattern', 'style', 'warmth', 'seasons', 'added', 'status'];
+const KEEP = ['id', 'image', 'cutout', 'name', 'brand', 'category', 'type', 'colors', 'pattern', 'style', 'warmth', 'seasons', 'added', 'status'];
 
 function cleanItem(i, user) {
   const out = {};
   for (const k of KEEP) if (i[k] !== undefined) out[k] = i[k];
   // only this user's own photos in this app's Blob store
+  const ok = (u) => typeof u === 'string' && new RegExp(`^https://[a-z0-9-]+\\.public\\.blob\\.vercel-storage\\.com/closets/${user}/[A-Za-z0-9._-]+$`).test(u);
+  if (out.cutout !== undefined && !ok(out.cutout)) delete out.cutout;
   if (typeof out.image !== 'string' || !new RegExp(`^https://[a-z0-9-]+\\.public\\.blob\\.vercel-storage\\.com/closets/${user}/[A-Za-z0-9._-]+$`).test(out.image)) {
     out.image = null;
   }
@@ -50,7 +52,7 @@ export async function PUT(req) {
 
   // delete photos of items that were removed
   const old = (await redis.get(`closet:${user}`)) || { items: [] };
-  const gone = (old.items || []).filter((i) => !ids.has(i.id) && i.image).map((i) => i.image);
+  const gone = (old.items || []).filter((i) => !ids.has(i.id)).flatMap((i) => [i.image, i.cutout].filter(Boolean));
   await redis.set(`closet:${user}`, { items, saved, updated: Date.now() });
   if (gone.length) await del(gone).catch(() => {});
   return NextResponse.json({ ok: true, count: items.length });

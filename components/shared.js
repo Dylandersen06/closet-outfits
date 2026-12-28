@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Mannequin from './Mannequin';
 
 export const CATS = [
   { id: 'top', label: 'Tops' },
@@ -19,6 +20,12 @@ export const SORTS = [
   { id: 'style', label: 'Style' },
   { id: 'warmth', label: 'Warmth' },
   { id: 'newest', label: 'Newest' },
+];
+
+export const FITS = [
+  ['mens', 'Men’s'],
+  ['womens', 'Women’s'],
+  ['any', 'Either'],
 ];
 
 export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -49,6 +56,10 @@ export function EditSheet({ item, onChange, onRemove, onClose }) {
           <span className="fieldLabel">Name</span>
           <input value={item.name || ''} onChange={(e) => onChange({ name: e.target.value })} placeholder="e.g. Black denim jacket" />
         </label>
+        <label className="field">
+          <span className="fieldLabel">Brand</span>
+          <input value={item.brand || ''} onChange={(e) => onChange({ brand: e.target.value })} placeholder="e.g. Nike, Levi’s (optional)" />
+        </label>
         <TagPicker
           label="What is it?"
           options={CATS.map((c) => [c.id, c.label])}
@@ -74,19 +85,41 @@ export function EditSheet({ item, onChange, onRemove, onClose }) {
   );
 }
 
-export function OutfitCard({ o, byId, saved, onSave }) {
+export function OutfitCard({ o, byId, saved, onSave, fit = 'any' }) {
   const pieces = o.ids.map((id) => byId[id]).filter(Boolean);
+  const canDress = pieces.some((p) => p.cutout);
+  const [view, setView] = useState(canDress ? 'mannequin' : 'pieces');
   if (!pieces.length) return null;
+  const showMq = view === 'mannequin' && canDress;
   return (
     <article className="outfit">
-      <div className="pieces">
-        {pieces.map((p) => (
-          <figure key={p.id}>
-            <img src={p.image} alt={p.name || 'Clothing item'} />
-            <figcaption>{p.name}</figcaption>
-          </figure>
-        ))}
-      </div>
+      {canDress && (
+        <div className="viewToggle" role="group" aria-label="How to show this outfit">
+          <button className={showMq ? 'tag on' : 'tag'} aria-pressed={showMq} onClick={() => setView('mannequin')}>On mannequin</button>
+          <button className={!showMq ? 'tag on' : 'tag'} aria-pressed={!showMq} onClick={() => setView('pieces')}>Pieces</button>
+        </div>
+      )}
+      {showMq ? (
+        <div className="mqWrap">
+          <Mannequin pieces={pieces} fit={fit} />
+          {pieces.some((p) => !p.cutout) && (
+            <div className="mqExtras">
+              {pieces.filter((p) => !p.cutout).map((p) => (
+                <img key={p.id} src={p.image} alt={p.name || 'Clothing item'} />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="pieces">
+          {pieces.map((p) => (
+            <figure key={p.id}>
+              <img src={p.image} alt={p.name || 'Clothing item'} />
+              <figcaption>{p.name}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="outfitFoot">
         <div>
           {o.name && <strong>{o.name}</strong>}

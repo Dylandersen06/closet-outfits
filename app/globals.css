@@ -242,6 +242,34 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .bar { height: 6px; background: var(--paper-2); border-radius: 999px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--wine); }
 
+/* ---------- camera ---------- */
+.camera { position: fixed; inset: 0; z-index: 30; background: #0f0d0b; color: #fff; display: flex; flex-direction: column; }
+.cameraTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 14px 10px; }
+.camText { background: none; border: none; color: #fff; font: inherit; font-weight: 600; font-size: 16px; min-height: 44px; padding: 0 6px; cursor: pointer; }
+.camCount { font-size: 13px; color: rgba(255,255,255,0.75); text-align: center; flex: 1; }
+.viewfinder { position: relative; flex: 1; overflow: hidden; display: grid; place-items: center; }
+.viewfinder video { width: 100%; height: 100%; object-fit: cover; }
+.frameGuide { position: absolute; inset: 8% 10%; border: 1.5px solid rgba(255,255,255,0.35); border-radius: 10px; pointer-events: none; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0.7; }
+.camHint { position: absolute; color: rgba(255,255,255,0.8); }
+.camError { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+.cameraBottom { display: flex; justify-content: center; padding: 18px 0 max(22px, env(safe-area-inset-bottom)); }
+.shutter { width: 78px; height: 78px; border-radius: 50%; border: 4px solid #fff; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.shutter span { width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform 0.08s; }
+.shutter:active span { transform: scale(0.9); }
+.shutter:disabled { opacity: 0.4; }
+.shutter:focus-visible, .camText:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ---------- mannequin ---------- */
+.viewToggle { display: flex; gap: 6px; margin-bottom: 10px; }
+.viewToggle .tag { min-height: 32px; font-size: 13px; }
+.mqWrap { display: flex; gap: 10px; align-items: flex-end; }
+.mq { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1 / 2; margin: 0 auto; background: radial-gradient(ellipse at 50% 40%, #fbf8f3 0%, #efe8de 75%); border-radius: 6px; }
+.mqForm { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mqPiece { position: absolute; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(40, 30, 20, 0.18)); }
+.mqExtras { display: flex; flex-direction: column; gap: 6px; width: 64px; flex-shrink: 0; }
+.mqExtras img { width: 64px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; }
+
 /* ---------- owner ---------- */
 .owner { border: 1.5px solid var(--ink); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 16px; background: var(--card); }
 .ownerStats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
