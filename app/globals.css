@@ -242,6 +242,12 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .bar { height: 6px; background: var(--paper-2); border-radius: 999px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--wine); }
 
+/* ---------- story ---------- */
+.story { border-top: 1.5px solid var(--ink); margin-top: 28px; padding-top: 18px; display: flex; flex-direction: column; gap: 10px; max-width: 620px; }
+.story h2 { font-size: 26px; line-height: 1.15; font-style: italic; }
+.story p { margin: 0; color: var(--ink-2); }
+.story .signoff { font-family: var(--serif); font-size: 18px; color: var(--wine); }
+
 /* ---------- sign in ---------- */
 .authWrap { display: flex; justify-content: center; }
 .auth { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; margin-top: 8vh; }

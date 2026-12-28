@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { jsonPost } from './shared';
+import Story from './Story';
 
 const FEATURES = {
   free: ['30 photo scans a month', '10 outfit requests a month', 'Closet saved to your account'],
@@ -46,6 +47,7 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
       <section className="account">
         <h2 className="section">Account</h2>
         <p className="hint">Accounts aren’t switched on for this app yet, so your closet is saved on this device.</p>
+        <Story />
       </section>
     );
   }
@@ -56,6 +58,7 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
         <h2 className="section">Account</h2>
         <p className="hint">Make an account to save your closet everywhere and use the AI stylist.</p>
         <button className="btn primary" onClick={onSignIn}>Create account or sign in</button>
+        <Story />
       </section>
     );
   }
@@ -113,6 +116,7 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
         </div>
       )}
       <p className="hint small">Payments are handled securely by Stripe. Cancel anytime.</p>
+      <Story />
     </section>
   );
 }

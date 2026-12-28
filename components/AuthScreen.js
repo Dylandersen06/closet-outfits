@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { jsonPost } from './shared';
+import Story from './Story';
 
 export default function AuthScreen({ onDone, onSkip }) {
   const [mode, setMode] = useState('signup');
@@ -66,6 +67,7 @@ export default function AuthScreen({ onDone, onSkip }) {
           {busy ? 'One sec…' : mode === 'signup' ? 'Create my account' : 'Sign in'}
         </button>
         <button type="button" className="linkBtn" onClick={onSkip}>Try it without an account (saves on this device only)</button>
+        <Story />
       </form>
     </main>
   );
