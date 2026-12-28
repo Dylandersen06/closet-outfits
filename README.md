@@ -12,9 +12,11 @@ together.
 - **Add clothes:** pick or take photos. Several items in one photo are split up automatically.
 - **My closet:** everything you own, with counts, search, and **Sort by** type, color, style,
   warmth or newest. **Organize** lets you select items and move them to the right group.
-- **Outfits:** type where you're going or what you're doing ("dinner date downtown",
-  "internship interview") and tap **Dress me**: it works out the dress code and builds outfits
-  that match. Or pick an occasion and weather yourself.
+- **Get dressed:** one box. Type or voice-type where you're going ("dinner at The Tavern in
+  State College Friday"). The AI looks up named restaurants and venues online, works out the
+  dress code and vibe, and builds outfits from your closet.
+- **Account:** Free plan (30 photo scans and 10 outfit requests a month) or Pro (unlimited),
+  paid monthly through Stripe. Members can manage or cancel from the Account tab.
 - **Saved:** outfits you hearted.
 
 ## Deploy on Vercel (its own project)
@@ -26,7 +28,16 @@ together.
    Vercel adds their keys to the project for you.
 3. In **Settings → Environment Variables**, add `ANTHROPIC_API_KEY`
    (from https://console.anthropic.com). This powers auto-sorting, multi-item photos and the stylist.
-4. Redeploy. Open the link on your phone and use **Share → Add to Home Screen**.
+4. **Payments (for Pro):** in Stripe (https://dashboard.stripe.com), create a Product called
+   "Closet Pro" with a monthly price, and copy its **price ID** (starts with `price_`). Then add to Vercel:
+   - `STRIPE_SECRET_KEY` — from Stripe → Developers → API keys (starts with `sk_`)
+   - `STRIPE_PRICE_ID` — the price ID
+   - `PRO_PRICE_LABEL` — what the app shows, e.g. `$4.99/month`
+   - In Stripe → Developers → Webhooks, add an endpoint `https://YOUR-APP/api/billing/webhook`
+     with events `checkout.session.completed`, `customer.subscription.updated` and
+     `customer.subscription.deleted`, then add its signing secret as `STRIPE_WEBHOOK_SECRET`.
+   - In Stripe → Settings → Billing → Customer portal, turn the portal on (for "Manage subscription").
+5. Redeploy. Open the link on your phone and use **Share → Add to Home Screen**.
 
 Without storage the app still runs, saving on each device only. Without the AI key you sort
 items by hand and outfits come from the built-in color matcher.

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { gate } from '../../../lib/server/gate';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -38,6 +39,9 @@ export async function POST(req) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(image || '');
   if (!m) return NextResponse.json({ error: 'bad_image' }, { status: 400 });
   if (m[2].length > 4_000_000) return NextResponse.json({ error: 'too_big' }, { status: 413 });
+
+  const g = await gate('scan');
+  if (!g.ok) return g.res;
 
   const res = await fetch(`${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
     method: 'POST',

@@ -1,79 +1,61 @@
 import { NextResponse } from 'next/server';
+import { gate } from '../../../lib/server/gate';
+import { askClaude, lastJson, sourcesFrom, closetForAI, cleanOutfits } from '../../../lib/server/ai';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-// AI stylist: gets the closet as text (no photos) and returns outfits as lists of item ids.
-// If `plan` is given ("first date at a fancy Italian place"), it works out the dress code first.
+// One box: the person says where they're going or what they're doing, in their own words.
+// The AI stylist works out the dress code (looking up a named restaurant or venue on the web)
+// and picks outfits from their closet.
 export async function POST(req) {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return NextResponse.json({ error: 'no_key' }, { status: 503 });
-
+  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'no_key' }, { status: 503 });
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
 
-  const items = (body.items || []).slice(0, 400).map((i) => ({
-    id: String(i.id),
-    name: String(i.name || '').slice(0, 60),
-    category: i.category,
-    type: i.type,
-    colors: i.colors,
-    pattern: i.pattern,
-    style: i.style,
-    warmth: i.warmth,
-  }));
-  const plan = String(body.plan || '').trim().slice(0, 300);
-  const occasion = String(body.occasion || 'any').slice(0, 30);
-  const weather = String(body.weather || 'any').slice(0, 30);
+  const ask = String(body.ask || '').trim().slice(0, 400);
+  if (!ask) return NextResponse.json({ error: 'empty', message: 'Tell me where you’re going.' }, { status: 400 });
+  const items = closetForAI(body.items);
+  if (!items.length) return NextResponse.json({ error: 'empty_closet', message: 'Add some clothes first.' }, { status: 400 });
 
-  const ask = plan
-    ? `Where I'm going / what I'm doing: """${plan}"""
-Weather: ${weather}.
-First decide the dress code and vibe this place or plan calls for (how formal it is and what style fits: e.g. casual, smart casual, business casual, business formal, cocktail, formal, athletic, outdoorsy).
-Then make up to 4 outfits from my closet that match that formality and style as closely as possible.`
-    : `Make 4 different outfits for occasion: ${occasion}, weather: ${weather}.`;
+  const g = await gate('style');
+  if (!g.ok) return g.res;
 
-  const prompt = `You are a friendly personal stylist. Here is everything in my closet as JSON:
-${JSON.stringify(items)}
+  const today = new Date().toISOString().slice(0, 10);
+  const prompt = `You are a friendly, sharp personal stylist. Today is ${today}.
+Here is what I said about where I'm going or what I'm doing (my own words, maybe voice-typed):
+"""${ask}"""
 
-${ask}
-Each outfit needs (one top + one bottom) OR (one dress), plus shoes if I have any.
-Add outerwear when it's cold or the dress code needs a jacket/blazer, and an accessory if it really helps.
-Only use ids from the list. Don't repeat the same combination.
-If my closet is missing something the plan really needs (like dress shoes for a wedding), still give the closest outfits and say what's missing in "tip".
-Reply with ONLY JSON:
-{"dressCode":"short label like Smart casual","vibe":"one short sentence on what to aim for","tip":"one short practical tip or what's missing, or empty","outfits":[{"ids":["id1","id2"],"name":"catchy 2-4 word name","why":"one short sentence on why it fits"}]}`;
+1. If I named a specific restaurant, bar, venue, school, event or place, search the web for it to learn what kind of place it is,
+   its dress code if it has one, and its vibe. If I didn't name a specific place, don't search; just use what I said.
+   If the weather matters and I gave a place and day, you may search for the forecast.
+2. Decide the dress code and vibe that fits.
+3. Using ONLY items from my closet below, make up to 3 outfits that match that formality and style.
+   Each outfit needs (one top + one bottom) OR (one dress), plus shoes if I have any. Add a jacket or accessory when it helps.
+   If my closet is missing something important, still give the closest outfits and say what's missing in "tip".
 
-  const res = await fetch(`${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
-      max_tokens: 1500,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
-  if (!res.ok) return NextResponse.json({ error: 'ai_failed' }, { status: 502 });
+My closet (JSON): ${JSON.stringify(items)}
 
-  const data = await res.json();
-  const text = (data.content || []).map((c) => c.text || '').join('');
+Finish with ONLY this JSON as your final message, nothing after it:
+{"place":"if a specific place was named: one line on what it is (e.g. Upscale Italian, $$$), else empty","dressCode":"short label like Smart casual","vibe":"one short sentence on what to aim for","tip":"one short practical tip or what's missing, or empty","outfits":[{"ids":["id1","id2"],"name":"2-4 word name","why":"one short sentence on why it fits"}]}`;
+
   try {
-    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-    const valid = new Set(items.map((i) => i.id));
-    const outfits = (parsed.outfits || [])
-      .map((o) => ({
-        ids: (o.ids || []).map(String).filter((id) => valid.has(id)),
-        name: o.name ? String(o.name).slice(0, 60) : null,
-        why: o.why ? String(o.why).slice(0, 200) : null,
-      }))
-      .filter((o) => o.ids.length >= 1);
+    const data = await askClaude({
+      content: prompt,
+      maxTokens: 2500,
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }],
+      model: process.env.ANTHROPIC_STYLE_MODEL,
+    });
+    const parsed = lastJson(data);
     return NextResponse.json({
+      place: parsed.place ? String(parsed.place).slice(0, 120) : null,
       dressCode: parsed.dressCode ? String(parsed.dressCode).slice(0, 40) : null,
-      vibe: parsed.vibe ? String(parsed.vibe).slice(0, 200) : null,
-      tip: parsed.tip ? String(parsed.tip).slice(0, 200) : null,
-      outfits,
+      vibe: parsed.vibe ? String(parsed.vibe).slice(0, 220) : null,
+      tip: parsed.tip ? String(parsed.tip).slice(0, 220) : null,
+      outfits: cleanOutfits(parsed.outfits, items),
+      sources: sourcesFrom(data),
     });
   } catch {
-    return NextResponse.json({ error: 'parse_failed' }, { status: 502 });
+    return NextResponse.json({ error: 'ai_failed', message: 'The stylist hit a snag. Try again.' }, { status: 502 });
   }
 }
