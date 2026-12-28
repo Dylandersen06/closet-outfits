@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { generateText } from 'ai';
 import { gate } from '../../../lib/server/gate';
+import { refund } from '../../../lib/server/plan';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -55,9 +56,13 @@ Only this one item: no people, no mannequin, no other clothes, no props, no word
       ],
     });
     const file = (result.files || []).find((f) => f.mediaType?.startsWith('image/'));
-    if (!file) return NextResponse.json({ error: 'no_image' }, { status: 502 });
+    if (!file) {
+      await refund(g.user, 'render');
+      return NextResponse.json({ error: 'no_image' }, { status: 502 });
+    }
     return NextResponse.json({ image: `data:${file.mediaType};base64,${file.base64}` });
   } catch (e) {
+    await refund(g.user, 'render');
     return NextResponse.json({ error: 'render_failed', detail: String(e?.message || e).slice(0, 200) }, { status: 502 });
   }
 }

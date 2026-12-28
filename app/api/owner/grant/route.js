@@ -15,9 +15,10 @@ export async function POST(req) {
   const user = cleanUser(username);
   const rec = user ? await redis.get(`user:${user}`) : null;
   if (!rec) return NextResponse.json({ error: `No account called @${user || '?'}.` }, { status: 404 });
-  if (!pro && rec.stripeSub && rec.plan === 'pro' && !rec.gift) {
+  if (!pro && rec.stripeSub && ['pro', 'xl'].includes(rec.plan) && !rec.gift) {
     return NextResponse.json({ error: `@${user} pays through Stripe, so cancel it there instead.` }, { status: 400 });
   }
-  await redis.set(`user:${user}`, { ...rec, plan: pro ? 'pro' : 'free', gift: Boolean(pro) });
-  return NextResponse.json({ ok: true, user, plan: pro ? 'pro' : 'free' });
+  // a gift is Pro XL, so a gifted closet never hits the piece limit
+  await redis.set(`user:${user}`, { ...rec, plan: pro ? 'xl' : 'free', gift: Boolean(pro) });
+  return NextResponse.json({ ok: true, user, plan: pro ? 'xl' : 'free' });
 }

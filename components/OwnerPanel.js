@@ -76,7 +76,7 @@ export default function OwnerPanel() {
                 {stats.recent.map((p) => (
                   <li key={p.user}>
                     <span>{p.name} <small>@{p.user}</small></span>
-                    <small className={`planTag is-${p.plan}`}>{p.plan === 'pro' && p.gift ? 'pro (gift)' : p.plan}</small>
+                    <small className={`planTag is-${p.plan === 'xl' ? 'pro' : p.plan}`}>{p.gift && p.plan !== 'free' ? 'gift' : p.plan === 'xl' ? 'pro xl' : p.plan}</small>
                   </li>
                 ))}
               </ul>

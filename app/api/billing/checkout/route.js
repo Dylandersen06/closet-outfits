@@ -14,12 +14,18 @@ export async function POST(req) {
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
   if (isOwner(user)) return NextResponse.json({ error: 'Owners never pay.' }, { status: 400 });
   const rec = await redis.get(`user:${user}`);
-  if (rec?.plan === 'pro') return NextResponse.json({ error: 'You already have Pro.' }, { status: 400 });
+  const { plan } = await req.json().catch(() => ({}));
+  const wantXl = plan === 'xl';
+  const price = wantXl ? process.env.STRIPE_PRICE_ID_XL : process.env.STRIPE_PRICE_ID;
+  if (!price) return NextResponse.json({ error: 'That plan isn’t set up yet.' }, { status: 503 });
+  if (rec?.plan === 'pro' || rec?.plan === 'xl') {
+    return NextResponse.json({ error: 'You already have a paid plan. Use Upgrade or Manage instead.' }, { status: 400 });
+  }
 
   const base = siteUrl(req);
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
-    line_items: [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }],
+    line_items: [{ price, quantity: 1 }],
     client_reference_id: user,
     metadata: { user },
     subscription_data: { metadata: { user } },

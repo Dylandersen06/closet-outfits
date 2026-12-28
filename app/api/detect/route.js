@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { gate } from '../../../lib/server/gate';
+import { refund } from '../../../lib/server/plan';
 import { SECTIONS, SECTION_BY_ID } from '../../../lib/sections';
 
 export const runtime = 'nodejs';
@@ -33,13 +34,18 @@ Reply with ONLY a JSON object, no other text:
 Use simple color words (black, white, gray, navy, blue, red, green, brown, beige, pink, purple, yellow, orange, cream, denim).
 If there is no clothing at all, reply {"items":[]}.`;
 
+const SINGLE = `
+
+This time, treat the photo as showing ONE main piece of clothing (the biggest, clearest one).
+Return exactly one item. If you truly can't tell, make your best guess at what clothing it most likely is. Never return an empty list.`;
+
 const clamp = (n) => Math.max(0, Math.min(1000, Math.round(Number(n) || 0)));
 
 export async function POST(req) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json({ error: 'no_key' }, { status: 503 });
 
-  const { image } = await req.json().catch(() => ({}));
+  const { image, single } = await req.json().catch(() => ({}));
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(image || '');
   if (!m) return NextResponse.json({ error: 'bad_image' }, { status: 400 });
   if (m[2].length > 4_000_000) return NextResponse.json({ error: 'too_big' }, { status: 413 });
@@ -58,13 +64,16 @@ export async function POST(req) {
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
-            { type: 'text', text: PROMPT },
+            { type: 'text', text: single ? PROMPT + SINGLE : PROMPT },
           ],
         },
       ],
     }),
   });
-  if (!res.ok) return NextResponse.json({ error: 'ai_failed', detail: (await res.text()).slice(0, 300) }, { status: 502 });
+  if (!res.ok) {
+    await refund(g.user, 'scan');
+    return NextResponse.json({ error: 'ai_failed', detail: (await res.text()).slice(0, 300) }, { status: 502 });
+  }
 
   const data = await res.json();
   const text = (data.content || []).map((c) => c.text || '').join('');
@@ -84,6 +93,7 @@ export async function POST(req) {
     });
     return NextResponse.json({ items });
   } catch {
+    await refund(g.user, 'scan');
     return NextResponse.json({ error: 'parse_failed' }, { status: 502 });
   }
 }

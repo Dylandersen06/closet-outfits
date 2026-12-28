@@ -6,8 +6,9 @@ import Story from './Story';
 import OwnerPanel from './OwnerPanel';
 
 const FEATURES = {
-  free: ['30 photo scans a month', '10 hanger photos a month', '10 outfit requests a month', 'Closet saved to your account'],
-  pro: ['Unlimited photo scans', 'Hundreds of hanger photos', 'Unlimited outfit requests', 'Everything in Free'],
+  free: ['Up to 150 pieces in your closet', '30 photo scans a month', '10 hanger photos a month', '10 outfit requests a month'],
+  pro: ['Up to 150 pieces in your closet', 'Unlimited photo scans', 'Hundreds of hanger photos', 'Unlimited outfit requests'],
+  xl: ['More than 150 pieces — no closet limit', 'Everything in Pro'],
 };
 
 function Meter({ label, used, limit }) {
@@ -40,15 +41,35 @@ function FitPicker({ fit, onFit }) {
   );
 }
 
-export default function AccountView({ me, fit, onFit, onSignIn, onSignOut }) {
+export default function AccountView({ me, pieces = 0, onChanged, fit, onFit, onSignIn, onSignOut }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
-  async function go(path) {
-    setBusy(path);
+  const [confirmXl, setConfirmXl] = useState(false);
+  const [done, setDone] = useState('');
+
+  async function upgradeXl() {
+    setBusy('xl');
     setError('');
     try {
-      const res = await jsonPost(path, {});
+      const res = await jsonPost('/api/billing/upgrade', {});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      setConfirmXl(false);
+      setDone('You’re on Pro XL. Add as many pieces as you like.');
+      onChanged?.();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function go(path, body = {}) {
+    setBusy(path + (body.plan || ''));
+    setError('');
+    try {
+      const res = await jsonPost(path, body);
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || 'Something went wrong.');
       window.location.href = data.url;
@@ -81,8 +102,21 @@ export default function AccountView({ me, fit, onFit, onSignIn, onSignOut }) {
     );
   }
 
-  const pro = me.plan === 'pro';
-  const limits = me.limits?.[me.plan] || {};
+  const plan = me.plan;
+  const paid = plan === 'pro' || plan === 'xl';
+  const limits = me.limits?.[plan] || {};
+  const limit = me.pieceLimit || 150;
+  const overLimit = !me.owner && plan !== 'xl' && pieces >= limit;
+
+  const card = (id, title, price, feats, action) => (
+    <div className={plan === id ? `plan current${id !== 'free' ? ' pro' : ''}` : `plan${id !== 'free' ? ' pro' : ''}`}>
+      <span className="eyebrow">{title}</span>
+      <p className="price">{price}</p>
+      <ul>{feats.map((f) => <li key={f}>{f}</li>)}</ul>
+      {plan === id ? <p className="badge">Your plan</p> : action}
+    </div>
+  );
+  const soon = <p className="hint small">Payments are coming soon.</p>;
 
   return (
     <section className="account">
@@ -97,48 +131,79 @@ export default function AccountView({ me, fit, onFit, onSignIn, onSignOut }) {
       </div>
       <FitPicker fit={fit} onFit={onFit} />
 
+      {!me.owner && plan !== 'xl' && (
+        <Meter label="Pieces in your closet" used={pieces} limit={limit} />
+      )}
+      {overLimit && (
+        <p className="note">Your closet is full at {limit} pieces. Closets over {limit} pieces are on Pro XL ({me.priceXl}).</p>
+      )}
+      {done && <p className="note">{done}</p>}
+
       {me.owner ? (
         <div className="plan current">
           <span className="eyebrow">Owner</span>
           <p className="price">Free forever</p>
-          <ul><li>Unlimited photo scans</li><li>Unlimited hanger photos</li><li>Unlimited outfit requests</li><li>No payment needed</li></ul>
+          <ul><li>No closet limit</li><li>Unlimited photo scans</li><li>Unlimited hanger photos</li><li>Unlimited outfit requests</li><li>No payment needed</li></ul>
           <p className="badge">Your plan</p>
         </div>
       ) : (
         <>
-      <div className="plans">
-          <div className={pro ? 'plan' : 'plan current'}>
-            <span className="eyebrow">Free</span>
-            <p className="price">$0</p>
-            <ul>{FEATURES.free.map((f) => <li key={f}>{f}</li>)}</ul>
-            {!pro && <p className="badge">Your plan</p>}
-          </div>
-          <div className={pro ? 'plan pro current' : 'plan pro'}>
-            <span className="eyebrow">Pro</span>
-            <p className="price">{me.price}</p>
-            <ul>{FEATURES.pro.map((f) => <li key={f}>{f}</li>)}</ul>
-            {pro ? (
-              <p className="badge">Your plan</p>
-            ) : me.billing ? (
-              <button className="btn primary wide" onClick={() => go('/api/billing/checkout')} disabled={!!busy}>
-                {busy === '/api/billing/checkout' ? 'Opening checkout…' : 'Go Pro'}
-              </button>
-            ) : (
-              <p className="hint small">Payments are coming soon.</p>
+          <div className="plans">
+            {card('free', 'Free', '$0', FEATURES.free, null)}
+            {card(
+              'pro',
+              'Pro',
+              me.price,
+              FEATURES.pro,
+              plan === 'free' ? (
+                me.billing ? (
+                  <button className="btn primary wide" onClick={() => go('/api/billing/checkout', { plan: 'pro' })} disabled={!!busy}>
+                    {busy === '/api/billing/checkoutpro' ? 'Opening checkout…' : 'Go Pro'}
+                  </button>
+                ) : soon
+              ) : null
+            )}
+            {card(
+              'xl',
+              'Pro XL',
+              me.priceXl,
+              FEATURES.xl,
+              !me.billingXl ? (
+                soon
+              ) : plan === 'pro' ? (
+                confirmXl ? (
+                  <div className="confirm">
+                    <p className="hint small">
+                      Your plan changes from {me.price} to {me.priceXl}. Stripe charges just the difference for the rest of this month.
+                    </p>
+                    <div className="row">
+                      <button className="btn ghost small" onClick={() => setConfirmXl(false)} disabled={busy === 'xl'}>Not now</button>
+                      <button className="btn primary small" onClick={upgradeXl} disabled={busy === 'xl'}>
+                        {busy === 'xl' ? 'Upgrading…' : `Yes, switch to ${me.priceXl}`}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button className="btn primary wide" onClick={() => setConfirmXl(true)}>Upgrade to XL</button>
+                )
+              ) : (
+                <button className="btn primary wide" onClick={() => go('/api/billing/checkout', { plan: 'xl' })} disabled={!!busy}>
+                  {busy === '/api/billing/checkoutxl' ? 'Opening checkout…' : 'Go Pro XL'}
+                </button>
+              )
             )}
           </div>
-        </div>
-  
-        {me.hasBilling && (
-          <button className="btn ghost" onClick={() => go('/api/billing/portal')} disabled={!!busy}>
-            {busy === '/api/billing/portal' ? 'Opening…' : 'Manage subscription or cancel'}
-          </button>
-        )}
+
+          {me.hasBilling && (
+            <button className="btn ghost" onClick={() => go('/api/billing/portal')} disabled={!!busy}>
+              {busy === '/api/billing/portal' ? 'Opening…' : 'Manage subscription or cancel'}
+            </button>
+          )}
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
 
-      {!pro && !me.owner && me.usage && (
+      {!paid && !me.owner && me.usage && (
         <div className="usage">
           <span className="eyebrow">This month</span>
           <Meter label="Photo scans" used={me.usage.scan || 0} limit={limits.scan || 30} />

@@ -33,6 +33,10 @@ together.
    - `STRIPE_SECRET_KEY` — from Stripe → Developers → API keys (starts with `sk_`)
    - `STRIPE_PRICE_ID` — the price ID
    - `PRO_PRICE_LABEL` — what the app shows, e.g. `$4.99/month`
+   - For **Pro XL** (closets over 150 pieces): add a second monthly price to the same product
+     (e.g. $6.99) and set `STRIPE_PRICE_ID_XL` to its price ID and `XL_PRICE_LABEL` to `$6.99/month`.
+     Pro members are only moved to XL when they tap **Upgrade to XL** and confirm.
+   - In the Customer portal settings, also allow switching between the Pro and Pro XL prices.
    - In Stripe → Developers → Webhooks, add an endpoint `https://YOUR-APP/api/billing/webhook`
      with events `checkout.session.completed`, `customer.subscription.updated` and
      `customer.subscription.deleted`, then add its signing secret as `STRIPE_WEBHOOK_SECRET`.

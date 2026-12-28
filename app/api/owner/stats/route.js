@@ -21,7 +21,7 @@ export async function GET() {
     .map((r) => ({
       user: r.user,
       name: r.displayName || r.user,
-      plan: isOwner(r.user) ? 'owner' : r.plan === 'pro' ? 'pro' : 'free',
+      plan: isOwner(r.user) ? 'owner' : ['pro', 'xl'].includes(r.plan) ? r.plan : 'free',
       gift: Boolean(r.gift),
       created: r.created,
     }))
@@ -29,7 +29,7 @@ export async function GET() {
 
   return NextResponse.json({
     accounts: people.length,
-    pro: people.filter((p) => p.plan === 'pro').length,
+    pro: people.filter((p) => p.plan === 'pro' || p.plan === 'xl').length,
     newThisWeek: people.filter((p) => p.created > weekAgo).length,
     usage: await monthTotals(),
     recent: people.slice(0, 25),

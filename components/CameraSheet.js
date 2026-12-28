@@ -19,7 +19,7 @@ export default function CameraSheet({ onShot, onPickFiles, onClose, working }) {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera');
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 }, height: { ideal: 1200 } },
           audio: false,
         });
         if (cancelled) {
@@ -44,21 +44,20 @@ export default function CameraSheet({ onShot, onPickFiles, onClose, working }) {
   function shoot() {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
-    const c = document.createElement('canvas');
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0);
-    c.toBlob(
-      (blob) => {
-        if (!blob) return;
-        onShot(new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' }));
-        setCount((n) => n + 1);
-      },
-      'image/jpeg',
-      0.9
-    );
     setFlash(true);
-    setTimeout(() => setFlash(false), 120);
+    setTimeout(() => setFlash(false), 90);
+    setCount((n) => n + 1);
+    // grab the frame as a bitmap (fast); turning it into a photo file happens later, off the shutter
+    const grab = window.createImageBitmap ? createImageBitmap(v) : Promise.reject();
+    grab
+      .then((bmp) => onShot(bmp))
+      .catch(() => {
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth;
+        c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        c.toBlob((blob) => blob && onShot(new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })), 'image/jpeg', 0.9);
+      });
   }
 
   return (

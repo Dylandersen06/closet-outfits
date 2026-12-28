@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { gate } from '../../../lib/server/gate';
+import { refund } from '../../../lib/server/plan';
 import { askClaude, lastJson, sourcesFrom, closetForAI, cleanOutfits } from '../../../lib/server/ai';
 
 export const runtime = 'nodejs';
@@ -58,6 +59,7 @@ Finish with ONLY this JSON as your final message, nothing after it:
       sources: sourcesFrom(data),
     });
   } catch {
+    await refund(g.user, 'style');
     return NextResponse.json({ error: 'ai_failed', message: 'The stylist hit a snag. Try again.' }, { status: 502 });
   }
 }

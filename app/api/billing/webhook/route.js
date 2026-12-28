@@ -6,6 +6,7 @@ import { stripe } from '../../../../lib/server/stripe';
 export const runtime = 'nodejs';
 
 const ACTIVE = new Set(['active', 'trialing', 'past_due']);
+const planForPrice = (priceId) => (priceId && priceId === process.env.STRIPE_PRICE_ID_XL ? 'xl' : 'pro');
 
 // Stripe calls this when someone pays, renews or cancels. Only signed Stripe events are trusted.
 export async function POST(req) {
@@ -25,14 +26,20 @@ export async function POST(req) {
     const user = obj.client_reference_id || obj.metadata?.user;
     if (user && obj.customer) {
       await redis.set(`stripecust:${obj.customer}`, user);
-      await setPlan(user, 'pro', { stripeCustomer: obj.customer, stripeSub: obj.subscription });
+      let plan = 'pro';
+      try {
+        const sub = await stripe.subscriptions.retrieve(obj.subscription);
+        plan = planForPrice(sub.items?.data?.[0]?.price?.id);
+      } catch {}
+      await setPlan(user, plan, { stripeCustomer: obj.customer, stripeSub: obj.subscription });
     }
   }
   if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
     const user = obj.metadata?.user || (await redis.get(`stripecust:${obj.customer}`));
     if (user) {
       const pro = event.type !== 'customer.subscription.deleted' && ACTIVE.has(obj.status);
-      await setPlan(user, pro ? 'pro' : 'free', { stripeCustomer: obj.customer, stripeSub: obj.id });
+      const plan = pro ? planForPrice(obj.items?.data?.[0]?.price?.id) : 'free';
+      await setPlan(user, plan, { stripeCustomer: obj.customer, stripeSub: obj.id });
     }
   }
   return NextResponse.json({ received: true });

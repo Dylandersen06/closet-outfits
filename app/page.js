@@ -29,6 +29,12 @@ export default function Home() {
   const [localFit, setLocalFit] = useState('any');
   const queue = useRef(Promise.resolve());
   const renderBlocked = useRef(false);
+  const piecesFull = useRef(false);
+  const pendingStudio = useRef(new Map());
+  const studioRunning = useRef(false);
+  const cameraOpen = useRef(false);
+  const meRef = useRef(null);
+  meRef.current = me;
   const fileRef = useRef(null);
   const state = useRef({ items: [], saved: [] });
   const saveTimer = useRef(null);
@@ -57,6 +63,8 @@ export default function Home() {
       info = await (await fetch('/api/me', { cache: 'no-store' })).json();
     } catch {}
     setMe(info);
+    meRef.current = info;
+    if (info.plan === 'xl' || info.owner) piecesFull.current = false;
     return info;
   }
 
@@ -103,9 +111,11 @@ export default function Home() {
       clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
         const { items: i, saved: s } = state.current;
-        jsonPost('/api/closet', { items: i.filter((x) => x.status !== 'tagging'), saved: s }, 'PUT').catch(() =>
-          setMessage({ text: "Couldn't save to your account. Check your connection." })
-        );
+        jsonPost('/api/closet', { items: i.filter((x) => x.status !== 'tagging'), saved: s }, 'PUT')
+          .then(async (res) => {
+            if (res.status === 402) setMessage({ text: (await res.json()).message, action: 'xl' });
+          })
+          .catch(() => setMessage({ text: "Couldn't save to your account. Check your connection." }));
       }, 700);
     } else {
       set('items', nextItems.filter((x) => x.status !== 'tagging'));
@@ -115,11 +125,17 @@ export default function Home() {
   const updateItem = (id, patch) => commit(state.current.items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
   const updateMany = (ids, patch) => commit(state.current.items.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i)));
 
-  async function storeImage(dataUrl) {
+  async function storeImage(dataUrl, extra = false) {
     if (!cloudRef.current) return dataUrl;
-    const res = await jsonPost('/api/upload', { image: dataUrl });
+    const res = await jsonPost('/api/upload', { image: dataUrl, extra });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 402) {
+      const err = new Error(data.message);
+      err.pieces = true;
+      throw err;
+    }
     if (!res.ok) throw new Error('upload failed');
-    return (await res.json()).url;
+    return data.url;
   }
 
   const needPro = (text) => setMessage({ text, action: 'pro' });
@@ -132,8 +148,13 @@ export default function Home() {
     setBusy((b) => b + files.length);
     for (const f of files) {
       queue.current = queue.current
-        .then(() => addPhoto(f))
-        .catch(() => setMessage({ text: "One photo couldn't be added. Try it again." }))
+        .then(() => (piecesFull.current ? null : addPhoto(f)))
+        .catch((e) => {
+          if (e?.pieces) {
+            piecesFull.current = true;
+            setMessage({ text: e.message, action: 'xl' });
+          } else setMessage({ text: "One photo couldn't be added. Try it again." });
+        })
         .finally(() => setBusy((b) => b - 1));
     }
     queue.current = queue.current.then(() => (cloudRef.current ? refreshMe() : null));
@@ -148,12 +169,76 @@ export default function Home() {
   }
 
   function openCamera() {
-    warmUpStudio();
     setTab('closet');
+    cameraOpen.current = true;
     setCamera(true);
   }
 
+  function closeCamera() {
+    cameraOpen.current = false;
+    setCamera(false);
+    warmUpStudio();
+    queue.current = queue.current.then(() => runStudio());
+    runStudio();
+  }
+
+  // Runs several jobs at a time (e.g. hanger photos for every piece in one picture).
+  async function inParallel(list, limit, fn) {
+    const out = new Array(list.length);
+    let next = 0;
+    async function worker() {
+      while (next < list.length) {
+        const i = next++;
+        out[i] = await fn(list[i], i);
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+    return out;
+  }
+
+  async function detect(photo, single = false) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await jsonPost('/api/detect', { image: photo, single });
+        const data = await res.json();
+        if (res.ok) return data.items || [];
+        if (res.status === 402) { needPro(data.message); return []; }
+        if (res.status === 401) { needSignIn(data.message); return []; }
+      } catch {}
+    }
+    return [];
+  }
+
+  async function hangerPhoto(crop, tags) {
+    if (renderBlocked.current) return null;
+    try {
+      const res = await jsonPost('/api/render', { image: crop, category: tags.category, section: tags.section, name: tags.name });
+      const data = await res.json();
+      if (res.ok && data.image) return data.image;
+      if (res.status === 402) { renderBlocked.current = true; needPro(data.message); }
+      if (res.status === 503) renderBlocked.current = true;
+    } catch {}
+    return null;
+  }
+
+  // How many more pieces fit on this person's plan (signed in, not Pro XL or owner).
+  function roomLeft() {
+    if (!cloudRef.current || !meRef.current) return Infinity;
+    const m = meRef.current;
+    if (m.owner || m.plan === 'xl') return Infinity;
+    const count = state.current.items.filter((i) => i.status !== 'tagging').length;
+    return (m.pieceLimit || 150) - count;
+  }
+  function piecesError() {
+    const m = meRef.current || {};
+    const e = new Error(`Your closet is full at ${m.pieceLimit || 150} pieces. Closets over ${m.pieceLimit || 150} are on Pro XL (${m.priceXl || '$6.99/month'}).`);
+    e.pieces = true;
+    return e;
+  }
+
+  // Step 1, right away and light on the phone: find every piece, sort it, put it on a hanger, save it.
   async function addPhoto(file) {
+    if (roomLeft() <= 0) throw piecesError();
     const photo = await resizeImage(file, 1280);
     const thumb = await shrinkDataUrl(photo, 400);
     const placeholderId = uid();
@@ -161,60 +246,80 @@ export default function Home() {
 
     let found = [];
     if (aiReady) {
-      try {
-        const res = await jsonPost('/api/detect', { image: photo });
-        const data = await res.json();
-        if (res.ok) found = data.items || [];
-        else if (res.status === 402) needPro(data.message);
-        else if (res.status === 401) needSignIn(data.message);
-      } catch {}
+      found = await detect(photo);
+      // nothing spotted: read it as one piece rather than leave it for the person to sort
+      if (!found.length) found = await detect(photo, true);
     }
+    const room = roomLeft();
+    const trimmed = found.length > room;
+    if (trimmed) found = found.slice(0, Math.max(0, room));
 
     const made = [];
-    if (found.length) {
-      for (const f of found) {
-        const crop = await cropImage(photo, f.box, 1000);
-        const { box, ...tags } = f;
-        // AI redraw: the piece hanging neatly on a hanger, stretched out and wrinkle-free
-        let base = crop;
-        let redrawn = false;
-        if (!renderBlocked.current) {
-          try {
-            const res = await jsonPost('/api/render', { image: crop, category: tags.category, section: tags.section, name: tags.name });
-            const data = await res.json();
-            if (res.ok && data.image) {
-              base = data.image;
-              redrawn = true;
-            } else if (res.status === 402) {
-              renderBlocked.current = true;
-              needPro(data.message);
-            } else if (res.status === 503) {
-              renderBlocked.current = true;
-            }
-          } catch {}
-        }
-        const studio = await studioPhoto(base);
-        const image = await storeImage(studio.image);
-        const cutout = studio.cutout ? await storeImage(studio.cutout) : null;
-        const original = redrawn ? await storeImage(await shrinkDataUrl(crop, 600)) : null;
-        made.push({
-          ...tags,
-          id: uid(),
-          image,
-          ...(cutout ? { cutout } : {}),
-          ...(original ? { original, redrawn: true } : {}),
-          status: 'done',
-          added: Date.now(),
+    try {
+      if (found.length) {
+        const pieces = await inParallel(found, 3, async (f) => {
+          const crop = await cropImage(photo, f.box, 1000);
+          const { box, ...tags } = f;
+          const hanger = await hangerPhoto(crop, tags);
+          const image = await storeImage(hanger || (await shrinkDataUrl(crop, 800)));
+          const original = hanger ? await storeImage(await shrinkDataUrl(crop, 600), true) : null;
+          const id = uid();
+          pendingStudio.current.set(id, { src: hanger || crop, redrawn: Boolean(hanger) });
+          return {
+            ...tags,
+            id,
+            image,
+            ...(original ? { original, redrawn: true } : {}),
+            status: 'done',
+            added: Date.now(),
+          };
         });
+        made.push(...pieces);
+      } else {
+        const src = await shrinkDataUrl(photo, 1000);
+        const image = await storeImage(await shrinkDataUrl(photo, 800));
+        const id = uid();
+        pendingStudio.current.set(id, { src, redrawn: false });
+        made.push({ id, image, status: 'manual', name: '', category: null, colors: [], added: Date.now() });
       }
-    } else {
-      const studio = await studioPhoto(await shrinkDataUrl(photo, 1000));
-      const image = await storeImage(studio.image);
-      const cutout = studio.cutout ? await storeImage(studio.cutout) : null;
-      made.push({ id: uid(), image, ...(cutout ? { cutout } : {}), status: 'manual', name: '', category: null, colors: [], added: Date.now() });
+    } catch (e) {
+      commit([...made, ...state.current.items.filter((i) => i.id !== placeholderId)]);
+      throw e;
     }
     commit([...made, ...state.current.items.filter((i) => i.id !== placeholderId)]);
-    if (found.length > 1) setMessage({ text: `Found ${found.length} pieces in that photo and added them all.` });
+    if (trimmed) {
+      piecesFull.current = true;
+      setMessage({ text: piecesError().message, action: 'xl' });
+    } else if (found.length > 1) {
+      const hung = made.filter((m) => m.redrawn).length;
+      setMessage({ text: `Found ${found.length} pieces in that photo and sorted them${hung ? ', and put them on hangers' : ''}.` });
+    }
+    if (!cameraOpen.current) runStudio();
+  }
+
+  // Step 2, the heavy part (background removal for the mannequin and the clean studio frame).
+  // It waits until the camera is closed so shooting never lags.
+  async function runStudio() {
+    if (studioRunning.current) return;
+    studioRunning.current = true;
+    try {
+      while (!cameraOpen.current && pendingStudio.current.size) {
+        const [id, job] = pendingStudio.current.entries().next().value;
+        pendingStudio.current.delete(id);
+        if (!state.current.items.some((i) => i.id === id)) continue;
+        try {
+          const studio = await studioPhoto(job.src);
+          const patch = {};
+          if (studio.cutout) patch.cutout = await storeImage(studio.cutout, true);
+          // a hanger photo is already clean; a plain photo gets the studio frame
+          if (!job.redrawn) patch.image = await storeImage(studio.image, true);
+          if (Object.keys(patch).length) updateItem(id, patch);
+        } catch {}
+        await new Promise((r) => setTimeout(r, 30));
+      }
+    } finally {
+      studioRunning.current = false;
+    }
   }
 
   // ---------- accounts ----------
@@ -294,7 +399,7 @@ export default function Home() {
     ['closet', 'Closet', items.length],
     ['outfits', 'Get dressed'],
     ['saved', 'Saved', saved.length],
-    ['account', me.owner ? 'Owner' : me.plan === 'pro' ? 'Account · Pro' : 'Account'],
+    ['account', me.owner ? 'Owner' : me.plan === 'xl' ? 'Account · XL' : me.plan === 'pro' ? 'Account · Pro' : 'Account'],
   ];
 
   return (
@@ -337,6 +442,9 @@ export default function Home() {
       {message && (
         <p className="note rowNote">
           <span>{message.text}</span>
+          {message.action === 'xl' && (
+            <button className="btn small primary" onClick={() => { setTab('account'); setMessage(null); }}>See Pro XL</button>
+          )}
           {message.action === 'pro' && (
             <button className="btn small primary" onClick={() => { setTab('account'); setMessage(null); }}>See Pro</button>
           )}
@@ -377,10 +485,10 @@ export default function Home() {
         </section>
       )}
 
-      {tab === 'account' && <AccountView me={me} fit={fit} onFit={changeFit} onSignIn={() => setShowAuth(true)} onSignOut={signOut} />}
+      {tab === 'account' && <AccountView me={me} pieces={signedIn ? items.filter((i) => i.status !== 'tagging').length : 0} onChanged={refreshMe} fit={fit} onFit={changeFit} onSignIn={() => setShowAuth(true)} onSignOut={signOut} />}
 
       {camera && (
-        <CameraSheet onShot={(f) => enqueue([f])} onPickFiles={enqueue} onClose={() => setCamera(false)} working={busy} />
+        <CameraSheet onShot={(f) => enqueue([f])} onPickFiles={enqueue} onClose={closeCamera} working={busy} />
       )}
 
       {editItem && (

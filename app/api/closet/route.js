@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { del } from '@vercel/blob';
 import { redis, profilesOn } from '../../../lib/server/store';
 import { currentUser } from '../../../lib/server/auth';
+import { getPlan, pieceLimitFor, XL_PRICE_LABEL } from '../../../lib/server/plan';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,8 +52,16 @@ export async function PUT(req) {
     savedAt: Number(o.savedAt) || Date.now(),
   })).filter((o) => o.ids.length >= 2);
 
-  // delete photos of items that were removed
   const old = (await redis.get(`closet:${user}`)) || { items: [] };
+  // Closets over the piece limit need Pro XL. Shrinking or editing is always allowed.
+  const limit = pieceLimitFor(await getPlan(user));
+  if (items.length > limit && items.length > (old.items || []).length) {
+    return NextResponse.json(
+      { error: 'pieces', message: `Closets over ${limit} pieces are on Pro XL (${XL_PRICE_LABEL}).` },
+      { status: 402 }
+    );
+  }
+  // delete photos of items that were removed
   const gone = (old.items || []).filter((i) => !ids.has(i.id)).flatMap((i) => [i.image, i.cutout, i.original].filter(Boolean));
   await redis.set(`closet:${user}`, { items, saved, updated: Date.now() });
   if (gone.length) await del(gone).catch(() => {});
