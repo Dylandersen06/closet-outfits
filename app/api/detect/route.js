@@ -10,18 +10,26 @@ export const maxDuration = 60;
 const CATEGORIES = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory'];
 
 const PROMPT = `You are sorting clothes in someone's closet from a photo.
-The photo may show ONE clothing item or SEVERAL (a pile, a bed of clothes laid out, a rack, a shelf).
-Find every separate clothing item, shoe or accessory you can clearly see (up to 25), even when they overlap or sit in a pile. Count a pair of shoes as one item.
-Use logos, labels, tags and colors to tell pieces apart and to name them. Only give a brand you can actually see evidence of; never guess one.
-Ignore people's faces, furniture, hangers and the background.
+The photo may show ONE clothing item or SEVERAL (a pile, clothes laid out on a bed or floor, a rack, a shelf).
 
-For each item give a bounding box as [left, top, right, bottom] in a 0-1000 scale of the photo's width and height,
-drawn snugly around that one item.
+Pick out only the clothing items that are the clear subject of the photo:
+- Include an item only if MOST of it (at least about 60%) is visible and you can tell what it is.
+- Skip items that are mostly hidden under other clothes, cut off by the edge of the photo, tiny, blurry, or off in the background.
+- Skip things being worn by a person, and anything that isn't clothing, shoes or an accessory (furniture, bags of stuff, bins, bedding, towels, floor, hangers).
+- A pair of shoes or a pair of socks counts as ONE item.
+- Never list the same item twice.
+Use logos, labels, tags and colors to tell pieces apart and to name them. Only give a brand you can actually see evidence of; never guess one.
+
+For each item give a bounding box as [left, top, right, bottom] in a 0-1000 scale of the photo's width and height.
+Draw it tightly around the visible edges of that one item only, not including neighboring items or the floor around it.
 
 Reply with ONLY a JSON object, no other text:
 {"items":[{
   "box": [left, top, right, bottom],
-  "name": "short name, e.g. Black Levi's denim jacket",
+  "visible": how much of the item is visible, from 0.0 to 1.0,
+  "confidence": how sure you are about what it is, from 0.0 to 1.0,
+  "neat": true if it is already hanging or laid out flat and smooth like a store photo, false if it is crumpled, folded, bunched or piled,
+  "name": "short name, e.g. Pink Nittany Lions T-shirt",
   "brand": "the brand if a logo, label, tag or signature design makes it clear (e.g. Nike, Patagonia, Levi's), else empty",
   "section": one of ${JSON.stringify(SECTIONS.map((x) => x.id))} (t-shirts vs shirts vs sweatshirts & hoodies vs sweaters etc.),
   "category": one of ${JSON.stringify(CATEGORIES)},
@@ -33,7 +41,7 @@ Reply with ONLY a JSON object, no other text:
   "seasons": subset of ["spring", "summer", "fall", "winter"]
 }]}
 Use simple color words (black, white, gray, navy, blue, red, green, brown, beige, pink, purple, yellow, orange, cream, denim).
-If there is no clothing at all, reply {"items":[]}.`;
+If there is no clearly visible clothing at all, reply {"items":[]}.`;
 
 const SINGLE = `
 
@@ -41,6 +49,34 @@ This time, treat the photo as showing ONE main piece of clothing (the biggest, c
 Return exactly one item. If you truly can't tell, make your best guess at what clothing it most likely is. Never return an empty list.`;
 
 const clamp = (n) => Math.max(0, Math.min(1000, Math.round(Number(n) || 0)));
+
+const area = ([l, t, r, b]) => Math.max(0, r - l) * Math.max(0, b - t);
+function overlap(a, b) {
+  const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+  const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+  if (w <= 0 || h <= 0) return 0;
+  const inter = w * h;
+  return inter / Math.min(area(a), area(b));
+}
+
+// Keeps only the pieces that are really the subject: mostly visible, recognizable, big enough,
+// and not a second box around something already listed.
+function keepClear(items) {
+  const good = items
+    .filter((i) => i.visible >= 0.55 && i.confidence >= 0.5 && area(i.box) >= 15000) // at least ~1.5% of the photo
+    .sort((a, b) => area(b.box) * b.visible - area(a.box) * a.visible);
+  const kept = [];
+  for (const it of good) {
+    const dupe = kept.some((k) => overlap(k.box, it.box) > 0.8 && k.section === it.section);
+    if (!dupe) kept.push(it);
+  }
+  // if the filter threw everything out, fall back to the single clearest item
+  if (!kept.length && items.length) {
+    const best = [...items].sort((a, b) => b.visible * b.confidence * area(b.box) - a.visible * a.confidence * area(a.box))[0];
+    return [best];
+  }
+  return kept;
+}
 
 export async function POST(req) {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -58,7 +94,7 @@ export async function POST(req) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': anthropicKey(), 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
+      model: process.env.DETECT_MODEL || 'claude-sonnet-5-5',
       max_tokens: 4000,
       messages: [
         {
@@ -82,18 +118,22 @@ export async function POST(req) {
   const text = (data.content || []).map((c) => c.text || '').join('');
   try {
     const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-    const items = (parsed.items || []).slice(0, 25).map((it) => {
+    const all = (parsed.items || []).slice(0, 25).map((it) => {
       let [l, t, r, b] = (Array.isArray(it.box) ? it.box : [0, 0, 1000, 1000]).map(clamp);
       if (r <= l || b <= t) [l, t, r, b] = [0, 0, 1000, 1000];
       return {
         ...it,
         box: [l, t, r, b],
+        visible: Number.isFinite(+it.visible) ? +it.visible : 1,
+        confidence: Number.isFinite(+it.confidence) ? +it.confidence : 1,
+        neat: it.neat === true,
         section: SECTION_BY_ID[it.section] ? it.section : undefined,
         category: SECTION_BY_ID[it.section] ? SECTION_BY_ID[it.section].category : CATEGORIES.includes(it.category) ? it.category : 'top',
         colors: Array.isArray(it.colors) ? it.colors.slice(0, 3) : [],
         brand: it.brand ? String(it.brand).slice(0, 40) : '',
       };
     });
+    const items = single ? all.slice(0, 1) : keepClear(all);
     return NextResponse.json({ items });
   } catch (e) {
     console.error('[detect] could not read AI reply', String(e).slice(0, 200), text.slice(0, 300));

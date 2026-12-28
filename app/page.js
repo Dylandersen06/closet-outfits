@@ -214,7 +214,14 @@ export default function Home() {
   async function hangerPhoto(crop, tags) {
     if (renderBlocked.current) return null;
     try {
-      const res = await jsonPost('/api/render', { image: crop, category: tags.category, section: tags.section, name: tags.name });
+      const res = await jsonPost('/api/render', {
+        image: crop,
+        category: tags.category,
+        section: tags.section,
+        name: tags.name,
+        colors: tags.colors,
+        brand: tags.brand,
+      });
       const data = await res.json();
       if (res.ok && data.image) return data.image;
       if (res.status === 402) { renderBlocked.current = true; needPro(data.message); }
@@ -241,7 +248,7 @@ export default function Home() {
   // Step 1, right away and light on the phone: find every piece, sort it, put it on a hanger, save it.
   async function addPhoto(file) {
     if (roomLeft() <= 0) throw piecesError();
-    const photo = await resizeImage(file, 1280);
+    const photo = await resizeImage(file, 1568, 0.88);
     const thumb = await shrinkDataUrl(photo, 400);
     const placeholderId = uid();
     commit([{ id: placeholderId, image: thumb, status: 'tagging', name: 'Finding clothes…', added: Date.now() }, ...state.current.items]);
@@ -261,8 +268,9 @@ export default function Home() {
       if (found.length) {
         const pieces = await inParallel(found, 3, async (f) => {
           const crop = await cropImage(photo, f.box, 1000);
-          const { box, ...tags } = f;
-          const hanger = await hangerPhoto(crop, tags);
+          const { box, visible, confidence, ...tags } = f;
+          // already hanging or laid flat and smooth: a free cleanup is enough, no paid redraw
+          const hanger = tags.neat ? null : await hangerPhoto(crop, tags);
           const image = await storeImage(hanger || (await shrinkDataUrl(crop, 800)));
           const original = hanger ? await storeImage(await shrinkDataUrl(crop, 600), true) : null;
           const id = uid();

@@ -31,12 +31,16 @@ export async function POST(req) {
   const category = String(body.category || 'top');
   const section = String(body.section || '');
   const name = String(body.name || 'this clothing item').slice(0, 80);
+  const colors = Array.isArray(body.colors) ? body.colors.slice(0, 3).map((c) => String(c).slice(0, 20)).join(' and ') : '';
+  const brand = body.brand ? String(body.brand).slice(0, 40) : '';
+  const which = [colors, brand, name].filter(Boolean).join(' ');
   const pose = section === 'socks' ? POSE.socks : POSE[category] || POSE.top;
 
   const g = await gate('render');
   if (!g.ok) return g.res;
 
-  const prompt = `Turn this photo into a clean online-store product photo of the exact same item (${name}).
+  const prompt = `This photo is cropped around one piece of clothing: the ${which}. Parts of other clothes may show at the edges; ignore them completely.
+Turn it into a clean online-store product photo of only that one item.
 Show it ${pose}, fully stretched out and smoothed, with no wrinkles, folds or creases, as if freshly pressed.
 Centered, filling most of the frame, on a plain seamless warm light-gray backdrop (#F1ECE4), soft even studio light, a soft natural shadow.
 Keep it the SAME item: same colors, fabric, fit, pockets, collar, logos, graphics, text and print in the same places. Do not invent, remove or change any logo, text or design.
