@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { generateText } from 'ai';
-import { askClaude } from '../../../lib/server/ai';
+import { askClaude, anthropicKey } from '../../../lib/server/ai';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,9 @@ export const maxDuration = 60;
 export async function GET(req) {
   const key = new URL(req.url).searchParams.get('key');
   if (!process.env.HEALTH_KEY || key !== process.env.HEALTH_KEY) return NextResponse.json({ error: 'no' }, { status: 404 });
-  const out = {};
+  const k = anthropicKey();
+  // only the harmless start of the key and its length, never the key itself
+  const out = { key: { starts: k.slice(0, 10), length: k.length, hasDots: /[\u2022\u00b7*]/.test(k) } };
   try {
     const d = await askClaude({ content: 'Reply with the single word: ok', maxTokens: 5 });
     out.claude = { ok: true, model: d.model, reply: (d.content?.[0]?.text || '').slice(0, 20) };

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { gate } from '../../../lib/server/gate';
 import { refund } from '../../../lib/server/plan';
+import { anthropicKey } from '../../../lib/server/ai';
 import { SECTIONS, SECTION_BY_ID } from '../../../lib/sections';
 
 export const runtime = 'nodejs';
@@ -55,7 +56,7 @@ export async function POST(req) {
 
   const res = await fetch(`${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    headers: { 'content-type': 'application/json', 'x-api-key': anthropicKey(), 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
       max_tokens: 4000,
