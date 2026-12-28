@@ -335,12 +335,10 @@ input:focus, textarea:focus { outline: none; border-color: var(--wood); box-shad
 :root { --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif; --shape-a: #d9c7a8; --shape-b: #c9d6c3; --shape-c: #e8d9c2; }
 :root[data-theme="womens"] { --shape-a: #ecc2c8; --shape-b: #e3cfc0; --shape-c: #f2d6d0; }
 body::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: 0.35; mix-blend-mode: multiply;
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: 0.35; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.app > *:not(.backdrop):not(.tabbar):not(.fab) { position: relative; z-index: 1; }
-.top { z-index: 15 !important; }
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .shape { position: absolute; display: block; }
 .shape.arch { width: 240px; height: 340px; right: -90px; top: 90px; border-radius: 120px 120px 0 0; background: var(--shape-a); opacity: 0.55; }
 .shape.arch::after { content: ''; position: absolute; inset: 18px 18px 0; border-radius: 102px 102px 0 0; border: 2px solid var(--surface); border-bottom: 0; opacity: 0.8; }
