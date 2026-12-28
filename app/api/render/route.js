@@ -49,6 +49,7 @@ const POSE = {
   bottom: 'hanging full length from a simple clip hanger by the waistband, front view, legs straight',
   shoes: 'as a pair standing side by side on the floor, three-quarter front view',
   socks: 'as a pair laid flat side by side, from above',
+  shorts: 'laid perfectly flat, photographed from directly above, fully flattened and smoothed out like a store flat-lay photo, waistband straight across the top, both legs side by side and spread evenly, no folds',
   accessory: 'displayed neatly on its own, front view',
 };
 
@@ -65,7 +66,7 @@ export async function POST(req) {
   const colors = Array.isArray(body.colors) ? body.colors.slice(0, 3).map((c) => String(c).slice(0, 20)).join(' and ') : '';
   const brand = body.brand ? String(body.brand).slice(0, 40) : '';
   const which = [colors, brand, name].filter(Boolean).join(' ');
-  const pose = section === 'socks' ? POSE.socks : POSE[category] || POSE.top;
+  const pose = section === 'socks' ? POSE.socks : section === 'shorts' ? POSE.shorts : POSE[category] || POSE.top;
 
   const g = await gate('render');
   if (!g.ok) return g.res;
