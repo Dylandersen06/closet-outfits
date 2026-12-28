@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { generateText } from 'ai';
+import { generateText, generateImage } from 'ai';
+import { getRenderChoice, RENDER_CHOICES } from '../../../lib/server/settings';
 import { askClaude, anthropicKey } from '../../../lib/server/ai';
 
 export const runtime = 'nodejs';
@@ -24,6 +25,15 @@ export async function GET(req) {
     out.imageAI = { ok: (r.files || []).some((f) => f.mediaType?.startsWith('image/')), files: (r.files || []).length };
   } catch (e) {
     out.imageAI = { ok: false, error: String(e?.message || e).slice(0, 400) };
+  }
+  try {
+    out.render = await getRenderChoice();
+    // a tiny gray starting picture, to check the budget model accepts a photo to work from
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGNoaGjAihiGpgQAoxw/wWLcz8AAAAAASUVORK5CYII=', 'base64');
+    const r = await generateImage({ model: RENDER_CHOICES.budget.model, prompt: { images: [png], text: 'Make this a light gray square.' }, aspectRatio: '4:5' });
+    out.budgetAI = { ok: (r.images || []).length > 0 };
+  } catch (e) {
+    out.budgetAI = { ok: false, error: String(e?.message || e).slice(0, 400) };
   }
   return NextResponse.json(out);
 }
