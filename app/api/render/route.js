@@ -25,7 +25,7 @@ const POSE = {
   top: 'hanging on a simple light wooden hanger, front view, sleeves relaxed at the sides',
   outerwear: 'hanging open on a simple light wooden hanger, front view, sleeves relaxed at the sides',
   dress: 'hanging on a simple light wooden hanger, front view, full length visible',
-  bottom: 'hanging full length from a simple clip hanger by the waistband, front view, legs straight',
+  bottom: 'laid perfectly flat, photographed from directly above, fully flattened and smoothed out like a store flat-lay photo, waistband straight across the top, both legs straight and side by side all the way down, full length from waistband to hem visible, no folds or bunching',
   shoes: 'as a pair standing side by side on the floor, three-quarter front view',
   socks: 'as a pair laid flat side by side, from above',
   shorts: 'laid perfectly flat, photographed from directly above, fully flattened and smoothed out like a store flat-lay photo, waistband straight across the top, both legs side by side and spread evenly, no folds',
@@ -35,9 +35,10 @@ const POSE = {
 export async function POST(req) {
   if (process.env.RENDER_OFF === '1') return NextResponse.json({ error: 'off' }, { status: 503 });
   const body = await req.json().catch(() => null);
-  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(body?.image || '');
-  if (!m) return NextResponse.json({ error: 'bad_image' }, { status: 400 });
-  if (m[2].length > 3_000_000) return NextResponse.json({ error: 'too_big' }, { status: 413 });
+  let m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(body?.image || '');
+  const fromUrl = !m && /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/closets\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(String(body?.image || ''));
+  if (!m && !fromUrl) return NextResponse.json({ error: 'bad_image' }, { status: 400 });
+  if (m && m[2].length > 3_000_000) return NextResponse.json({ error: 'too_big' }, { status: 413 });
 
   const category = String(body.category || 'top');
   const section = String(body.section || '');
@@ -49,6 +50,27 @@ export async function POST(req) {
 
   const g = await gate('render');
   if (!g.ok) return g.res;
+
+  // An older piece already in the closet: fetch its saved photo (only from this person's own folder).
+  if (fromUrl) {
+    const url = String(body.image);
+    if (g.user && !url.includes(`/closets/${g.user}/`)) {
+      await refund(g.user, 'render');
+      return NextResponse.json({ error: 'bad_image' }, { status: 400 });
+    }
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(String(r.status));
+      const type = (r.headers.get('content-type') || 'image/jpeg').split(';')[0];
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 2_200_000 || !/^image\/(jpeg|png|webp)$/.test(type)) throw new Error('not a usable image');
+      m = [null, type, buf.toString('base64')];
+    } catch (e) {
+      console.error('[render] could not load saved photo', String(e?.message || e).slice(0, 200));
+      await refund(g.user, 'render');
+      return NextResponse.json({ error: 'bad_image' }, { status: 400 });
+    }
+  }
 
   const prompt = `This photo is cropped around one piece of clothing: the ${which}. Parts of other clothes may show at the edges; ignore them completely.
 Turn it into a clean online-store product photo of only that one item.

@@ -8,6 +8,8 @@ import ClosetView from '../components/ClosetView';
 import OutfitsView from '../components/OutfitsView';
 import PackView from '../components/PackView';
 import Intro from '../components/Intro';
+import Wrapped, { useWrapped } from '../components/Wrapped';
+import { feel } from '../lib/feel';
 import AccountView from '../components/AccountView';
 import AuthScreen from '../components/AuthScreen';
 import CameraSheet from '../components/CameraSheet';
@@ -30,6 +32,7 @@ export default function Home() {
   const [camera, setCamera] = useState(false);
   const [localFit, setLocalFit] = useState('any');
   const [intro, setIntro] = useState(false);
+  const [wrapOpen, setWrapOpen] = useState(false);
   const queue = useRef(Promise.resolve());
   const renderBlocked = useRef(false);
   const piecesFull = useRef(false);
@@ -136,6 +139,21 @@ export default function Home() {
     }
   }
   const updateItem = (id, patch) => commit(state.current.items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  const todayKey = () => new Date().toLocaleDateString('en-CA');
+  const woreToday = (o) => o.ids.length > 0 && o.ids.every((id) => byId[id]?.worn?.includes(todayKey()));
+  // Logs (or un-logs) today's wear on every piece in the outfit. Closet Wrapped counts these.
+  function woreOutfit(o) {
+    const d = todayKey();
+    const undo = woreToday(o);
+    feel(undo ? 'tick' : 'pop');
+    commit(
+      state.current.items.map((i) =>
+        o.ids.includes(i.id)
+          ? { ...i, worn: undo ? (i.worn || []).filter((x) => x !== d) : [...new Set([...(i.worn || []), d])].slice(-300) }
+          : i
+      )
+    );
+  }
   const updateMany = (ids, patch) => commit(state.current.items.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i)));
 
   async function storeImage(dataUrl, extra = false) {
@@ -242,6 +260,37 @@ export default function Home() {
     return null;
   }
 
+  // Redo the clean photo for pieces already in the closet (pants added before flat-lays, older pieces, etc.)
+  const [redrawing, setRedrawing] = useState(new Set());
+  async function redraw(ids) {
+    const list = [...ids].map((id) => state.current.items.find((i) => i.id === id)).filter(Boolean);
+    if (!list.length) return;
+    setRedrawing((r) => new Set([...r, ...list.map((i) => i.id)]));
+    renderBlocked.current = false;
+    let ok = 0;
+    await inParallel(list, 2, async (item) => {
+      try {
+        const src = item.original || item.image; // a saved photo URL (the server fetches it) or a photo kept on this phone
+        const hanger = await hangerPhoto(src, item);
+        if (!hanger) return;
+        const image = await storeImage(hanger);
+        const original = item.original || item.image;
+        updateItem(item.id, { image, original, redrawn: true });
+        ok += 1;
+      } catch (e) {
+        console.error('redraw failed', e);
+      } finally {
+        setRedrawing((r) => {
+          const n = new Set(r);
+          n.delete(item.id);
+          return n;
+        });
+      }
+    });
+    feel(ok ? 'done' : 'tick');
+    if (ok < list.length) setMessage({ text: ok ? `Cleaned up ${ok} of ${list.length}. The rest hit a snag, so try those again.` : 'The cleanup hit a snag. Try again in a minute.' });
+  }
+
   // How many more pieces fit on this person's plan (signed in, not Pro XL or owner).
   function roomLeft() {
     if (!cloudRef.current || !meRef.current) return Infinity;
@@ -281,8 +330,8 @@ export default function Home() {
         const pieces = await inParallel(found, 3, async (f) => {
           const crop = await cropImage(photo, f.box, 1000);
           const { box, visible, confidence, ...tags } = f;
-          // already hanging or laid flat and smooth: a free cleanup is enough, no paid redraw
-          const hanger = tags.neat ? null : await hangerPhoto(crop, tags);
+          // already store-photo neat: a free cleanup is enough, no paid redraw. Pants and shorts always get redrawn flat.
+          const hanger = tags.neat && tags.category !== 'bottom' ? null : await hangerPhoto(crop, tags);
           const image = await storeImage(hanger || (await shrinkDataUrl(crop, 800)));
           const original = hanger ? await storeImage(await shrinkDataUrl(crop, 600), true) : null;
           const id = uid();
@@ -404,10 +453,13 @@ export default function Home() {
 
   // ---------- outfits ----------
   const byId = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+  const wrapData = useWrapped(items, saved);
   const keyOf = (o) => o.ids.slice().sort().join();
   const isSaved = (o) => saved.some((s) => keyOf(s) === keyOf(o));
-  const toggleSave = (o) =>
-    commit(undefined, isSaved(o) ? saved.filter((s) => keyOf(s) !== keyOf(o)) : [{ ...o, savedAt: Date.now() }, ...saved]);
+  const toggleSave = (o) => {
+    feel(isSaved(o) ? 'tick' : 'pop');
+    return commit(undefined, isSaved(o) ? saved.filter((s) => keyOf(s) !== keyOf(o)) : [{ ...o, savedAt: Date.now() }, ...saved]);
+  };
 
   function removeItems(ids) {
     commit(
@@ -442,7 +494,7 @@ export default function Home() {
 
       <nav className="tabbar" aria-label="Sections">
         {TABS.map(([id, label, n]) => (
-          <button key={id} className={tab === id ? 'tabBtn on' : 'tabBtn'} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}>
+          <button key={id} className={tab === id ? 'tabBtn on' : 'tabBtn'} onClick={() => { if (tab !== id) feel('tick'); setTab(id); }} aria-current={tab === id ? 'page' : undefined}>
             <TabIcon id={id} />
             <span>{label}</span>
             {n ? <span className="tabBadge">{n}</span> : null}
@@ -484,7 +536,7 @@ export default function Home() {
       )}
 
       {tab === 'closet' && (
-        <ClosetView name={me?.displayName || me?.user} items={items} loaded={loaded} onOpen={setEditing} onAdd={openCamera} onMove={updateMany} onRemove={removeItems} />
+        <ClosetView name={me?.displayName || me?.user} onWrapped={wrapData ? () => setWrapOpen(true) : null} onRedraw={aiReady ? redraw : null} redrawing={redrawing} items={items} loaded={loaded} onOpen={setEditing} onAdd={openCamera} onMove={updateMany} onRemove={removeItems} />
       )}
 
       {tab === 'outfits' && (
@@ -494,6 +546,8 @@ export default function Home() {
           aiReady={aiReady}
           isSaved={isSaved}
           onSave={toggleSave}
+          onWore={woreOutfit}
+          woreToday={woreToday}
           onNeedPro={(t) => { needPro(t); refreshMe(); }}
           onNeedSignIn={needSignIn}
           fit={fit}
@@ -511,6 +565,8 @@ export default function Home() {
         />
       )}
 
+      {wrapOpen && wrapData && <Wrapped data={wrapData} onClose={() => setWrapOpen(false)} onTick={() => feel('tick')} />}
+
       {intro && loaded && (
         <Intro
           onDone={() => { setIntro(false); set('introDone', true).catch(() => {}); }}
@@ -525,7 +581,7 @@ export default function Home() {
           ) : (
             <div className="outfits">
               {saved.map((o, n) => (
-                <OutfitCard key={n} o={o} byId={byId} fit={fit} saved onSave={() => toggleSave(o)} />
+                <OutfitCard key={n} o={o} byId={byId} fit={fit} saved onSave={() => toggleSave(o)} onWore={() => woreOutfit(o)} wore={woreToday(o)} />
               ))}
             </div>
           )}
@@ -539,7 +595,7 @@ export default function Home() {
       )}
 
       {editItem && (
-        <EditSheet item={editItem} onChange={(patch) => updateItem(editItem.id, patch)} onRemove={() => removeItems(new Set([editItem.id]))} onClose={() => setEditing(null)} />
+        <EditSheet item={editItem} redrawing={redrawing.has(editItem.id)} onRedraw={aiReady ? () => redraw([editItem.id]) : null} onChange={(patch) => updateItem(editItem.id, patch)} onRemove={() => removeItems(new Set([editItem.id]))} onClose={() => setEditing(null)} />
       )}
     </main>
   );

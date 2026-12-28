@@ -28,7 +28,7 @@ Reply with ONLY a JSON object, no other text:
   "box": [left, top, right, bottom],
   "visible": how much of the item is visible, from 0.0 to 1.0,
   "confidence": how sure you are about what it is, from 0.0 to 1.0,
-  "neat": true if it is already hanging or laid out flat and smooth like a store photo, false if it is crumpled, folded, bunched or piled,
+  "neat": true ONLY if it already looks like a store product photo: on a hanger or perfectly flat, completely smooth, nothing folded, and on a plain background. False if it is on a floor, bed or carpet, wrinkled, folded, bunched or piled,
   "name": "short name, e.g. Pink Nittany Lions T-shirt",
   "brand": "the brand if a logo, label, tag or signature design makes it clear (e.g. Nike, Patagonia, Levi's), else empty",
   "section": one of ${JSON.stringify(SECTIONS.map((x) => x.id))} (t-shirts vs shirts vs sweatshirts & hoodies vs sweaters etc.),

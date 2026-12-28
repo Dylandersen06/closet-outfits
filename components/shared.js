@@ -63,11 +63,16 @@ function SheetPhoto({ item }) {
   );
 }
 
-export function EditSheet({ item, onChange, onRemove, onClose }) {
+export function EditSheet({ item, onChange, onRemove, onClose, onRedraw, redrawing }) {
   return (
     <div className="sheetBack" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Edit item" onClick={(e) => e.stopPropagation()}>
         <SheetPhoto item={item} />
+        {onRedraw && (
+          <button type="button" className="btn ghost small" onClick={onRedraw} disabled={redrawing}>
+            {redrawing ? 'Cleaning it up…' : item.redrawn ? 'Redo the clean photo' : 'Clean up this photo'}
+          </button>
+        )}
         <label className="field">
           <span className="fieldLabel">Name</span>
           <input value={item.name || ''} onChange={(e) => onChange({ name: e.target.value })} placeholder="e.g. Black denim jacket" />
@@ -104,7 +109,7 @@ export function EditSheet({ item, onChange, onRemove, onClose }) {
   );
 }
 
-export function OutfitCard({ o, byId, saved, onSave, fit = 'any' }) {
+export function OutfitCard({ o, byId, saved, onSave, onWore, wore, fit = 'any' }) {
   const pieces = o.ids.map((id) => byId[id]).filter(Boolean);
   const canDress = pieces.some((p) => p.cutout);
   const [view, setView] = useState(canDress ? 'mannequin' : 'pieces');
@@ -144,6 +149,11 @@ export function OutfitCard({ o, byId, saved, onSave, fit = 'any' }) {
           {o.name && <strong>{o.name}</strong>}
           {o.why && <p>{o.why}</p>}
         </div>
+        {onWore && (
+          <button className={wore ? 'woreBtn on' : 'woreBtn'} onClick={onWore} aria-pressed={wore}>
+            {wore ? 'Worn today' : 'Wore it'}
+          </button>
+        )}
         <button className={saved ? 'heart on' : 'heart'} onClick={onSave} aria-label={saved ? 'Remove from saved' : 'Save outfit'} aria-pressed={saved}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M12 21s-7-4.5-9.3-9A5.2 5.2 0 0 1 12 6.4 5.2 5.2 0 0 1 21.3 12C19 16.5 12 21 12 21z" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

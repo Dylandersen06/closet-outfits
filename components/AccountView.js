@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { jsonPost, FITS } from './shared';
+import { feel, feelOn, setFeel } from '../lib/feel';
 import Story from './Story';
 import OwnerPanel from './OwnerPanel';
 
@@ -26,8 +27,27 @@ function Meter({ label, used, limit }) {
   );
 }
 
+function SoundSwitch() {
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(feelOn()), []);
+  return (
+    <div className="field" role="group" aria-label="Sounds and vibration">
+      <span className="fieldLabel">Sounds and vibration</span>
+      <div className="tags">
+        {[[true, 'On'], [false, 'Off']].map(([v, label]) => (
+          <button key={label} type="button" className={on === v ? 'tag on' : 'tag'} aria-pressed={on === v} onClick={() => { setFeel(v); setOn(v); if (v) feel('hanger'); }}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FitPicker({ fit, onFit }) {
   return (
+    <>
+    <SoundSwitch />
     <div className="field" role="group" aria-label="Who are we styling?">
       <span className="fieldLabel">Who are we styling?</span>
       <div className="tags">
@@ -38,6 +58,7 @@ function FitPicker({ fit, onFit }) {
         ))}
       </div>
     </div>
+    </>
   );
 }
 

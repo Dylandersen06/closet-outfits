@@ -5,6 +5,7 @@ import { get, set, del } from 'idb-keyval';
 import { jsonPost } from './shared';
 import { useVoice } from './OutfitsView';
 import { WeatherStrip, knownCoords, askCoords } from './Weather';
+import { feel } from '../lib/feel';
 
 const IDEAS = [
   'Spring break in Miami, 5 days',
@@ -65,6 +66,7 @@ export default function PackView({ items, byId, aiReady, onNeedPro, onNeedSignIn
       setChecked({});
       keep(t, {});
       setAsk('');
+      feel('done');
     } catch (err) {
       setError(err.message || 'Packing hit a snag. Try again.');
     } finally {
@@ -74,6 +76,7 @@ export default function PackView({ items, byId, aiReady, onNeedPro, onNeedSignIn
 
   function toggle(key) {
     const next = { ...checked, [key]: !checked[key] };
+    feel(next[key] ? 'pop' : 'tick');
     setChecked(next);
     keep(trip, next);
   }

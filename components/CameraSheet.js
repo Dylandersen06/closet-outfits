@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { feel } from '../lib/feel';
 
 // Full-screen camera that keeps going: every tap of the shutter adds a photo,
 // and the app processes them in the background while you keep shooting.
@@ -44,6 +45,7 @@ export default function CameraSheet({ onShot, onPickFiles, onClose, working }) {
   function shoot() {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
+    feel('shutter');
     setFlash(true);
     setTimeout(() => setFlash(false), 90);
     setCount((n) => n + 1);

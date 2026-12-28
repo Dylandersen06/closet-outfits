@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CATS, CAT_LABEL, STYLES, WARMTH, SORTS, cap, CameraIcon } from './shared';
 import { SECTIONS, SECTION_BY_ID, sectionFor } from '../lib/sections';
+import { feel } from '../lib/feel';
 
 // ---------- My closet: see everything, sort it, organize it ----------
 function groupItems(items, sortBy) {
@@ -40,7 +41,7 @@ function groupItems(items, sortBy) {
   }));
 }
 
-export default function ClosetView({ name, items, loaded, onOpen, onAdd, onMove, onRemove }) {
+export default function ClosetView({ name, onWrapped, onRedraw, redrawing, items, loaded, onOpen, onAdd, onMove, onRemove }) {
   const [sortBy, setSortBy] = useState('type');
   const [query, setQuery] = useState('');
   const [organize, setOrganize] = useState(false);
@@ -94,7 +95,24 @@ export default function ClosetView({ name, items, loaded, onOpen, onAdd, onMove,
           <span><strong>{items.filter((i) => i.status !== 'tagging').length}</strong> pieces</span>
           <span><strong>{summary.length}</strong> sections</span>
         </div>
+        {onWrapped && (
+          <button className="wrapOpen" onClick={() => { feel('pop'); onWrapped(); }}>
+            <span className="wrapDot" aria-hidden="true" /> Your {new Date().getFullYear()} Closet Wrapped
+          </button>
+        )}
       </div>
+
+      {onRedraw && (() => {
+        const messy = items.filter((i) => i.status !== 'tagging' && i.category === 'bottom' && !i.redrawn);
+        const busyN = messy.filter((i) => redrawing?.has(i.id)).length;
+        if (!messy.length) return null;
+        return (
+          <div className="note rowNote">
+            <span>{busyN ? `Cleaning up ${busyN} pair${busyN === 1 ? '' : 's'}…` : `${messy.length} pair${messy.length === 1 ? '' : 's'} of pants or shorts still ${messy.length === 1 ? 'has its' : 'have their'} original photo.`}</span>
+            {!busyN && <button className="btn small primary" onClick={() => onRedraw(messy.map((i) => i.id))}>Lay {messy.length === 1 ? 'it' : 'them'} flat</button>}
+          </div>
+        );
+      })()}
 
       <div className="closetBar">
         <input
@@ -168,7 +186,7 @@ export default function ClosetView({ name, items, loaded, onOpen, onAdd, onMove,
               <div className="rod" aria-hidden="true"><span className="bracket l" /><span className="bracket r" /></div>
               <div className="railItems">
                 {g.items.map((i, n) => (
-                  <button key={i.id} className="hanging" style={{ '--tilt': `${[-1.4, 0.9, -0.5, 1.3, -1, 0.4][n % 6]}deg` }} onClick={() => onOpen(i.id)}>
+                  <button key={i.id} className="hanging" style={{ '--tilt': `${[-1.4, 0.9, -0.5, 1.3, -1, 0.4][n % 6]}deg` }} onClick={() => { feel('hanger'); onOpen(i.id); }}>
                     <Hook />
                     <span className="hangPhoto"><img src={i.image} alt={i.name || 'Clothing item'} /></span>
                     <span className="hangTag"><span className="hole" />{i.brand ? <em>{i.brand}</em> : null}{i.name || 'Unnamed'}</span>

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { OutfitCard, jsonPost } from './shared';
 import { makeOutfits } from '../lib/outfits';
 import { readPlan } from '../lib/plans';
+import { resizeImage } from '../lib/images';
+import { feel } from '../lib/feel';
 import { WeatherCard, WeatherIcon, knownCoords, askCoords } from './Weather';
 
 const IDEAS = [
@@ -44,37 +46,52 @@ export function useVoice(onText) {
   return { supported, listening, toggle };
 }
 
-export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onNeedPro, onNeedSignIn, fit = 'any' }) {
+export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onWore, woreToday, onNeedPro, onNeedSignIn, fit = 'any' }) {
   const [ask, setAsk] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // {ask, place, dressCode, vibe, tip, sources, outfits}
   const [error, setError] = useState('');
+  const [shot, setShot] = useState(null); // screenshot of an invite, flyer or post
+  const shotRef = useRef(null);
   const voice = useVoice(setAsk);
+
+  async function pickShot(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      setShot(await resizeImage(f, 1400, 0.85));
+    } catch {
+      setError('That picture didn’t load. Try another screenshot.');
+    }
+  }
   const sorted = items.filter((i) => i.category && i.status !== 'tagging');
 
   async function go(e) {
     e?.preventDefault();
     const text = ask.trim();
-    if (!text || busy) return;
+    if ((!text && !shot) || busy) return;
     setError('');
     if (!sorted.length) {
       setError('Add some clothes to your closet first.');
       return;
     }
+    const label = text || 'your screenshot';
     setBusy(true);
     try {
       if (!aiReady) throw Object.assign(new Error(), { local: true });
       const coords = await knownCoords();
-      const res = await jsonPost('/api/outfits', { items: sorted, ask: text, fit, coords });
+      const res = await jsonPost('/api/outfits', { items: sorted, ask: text, fit, coords, image: shot || undefined });
       const data = await res.json();
       if (res.status === 401) return onNeedSignIn(data.message);
       if (res.status === 402) return onNeedPro(data.message);
       if (!res.ok || !data.outfits?.length) throw new Error(data.message);
-      setResult({ ask: text, ...data });
+      setResult({ ask: label, ...data });
+      feel('done');
     } catch (err) {
       const guess = readPlan(text);
       const o = makeOutfits(sorted, { occasion: guess.occasion, weather: guess.weather, count: 4 });
-      setResult({ ask: text, dressCode: guess.dressCode, outfits: o, quick: true });
+      setResult({ ask: label, dressCode: guess.dressCode, outfits: o, quick: true });
       if (!o.length) setError('Add at least a top and a bottom (or a dress) to get outfits.');
       else if (!err.local) setError('The AI stylist hit a snag, so these are quick picks.');
     } finally {
@@ -103,9 +120,17 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) go(e);
             }}
-            placeholder="Type or say it, like “dinner at The Tavern in State College Friday night”"
-            maxLength={400}
+            placeholder="Type or say it, paste a link, or add a screenshot of the invite"
+            maxLength={600}
           />
+          <input ref={shotRef} type="file" accept="image/*" hidden onChange={pickShot} />
+          <button type="button" className="attach" onClick={() => shotRef.current?.click()} aria-label="Add a screenshot of an invite, flyer or post">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3.5" y="5" width="17" height="14" rx="3" />
+              <circle cx="9" cy="10" r="1.8" />
+              <path d="M20.5 15.5l-4.5-4.5-8 8" />
+            </svg>
+          </button>
           {voice.supported && (
             <button
               type="button"
@@ -121,12 +146,20 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
             </button>
           )}
         </div>
-        <button className="btn primary wide" disabled={busy || !ask.trim()}>
+        {shot && (
+          <div className="shotChip">
+            <img src={shot} alt="Your screenshot" />
+            <span>Screenshot added. I’ll read the invite for the place, time and dress code.</span>
+            <button type="button" className="linkBtn" onClick={() => setShot(null)}>Remove</button>
+          </div>
+        )}
+        <button className="btn primary wide" disabled={busy || (!ask.trim() && !shot)}>
           {busy ? 'Styling you…' : 'Dress me'}
         </button>
         {!result && (
           <div className="ideas">
             <span className="eyebrow">Try</span>
+            <span className="ideaHint">Got an invite, a flyer or an Instagram post? Add a screenshot or paste the link.</span>
             {IDEAS.map((i) => (
               <button key={i} type="button" className="ideaLink" onClick={() => setAsk(i)}>{i}</button>
             ))}
@@ -167,7 +200,7 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
           </div>
           <div className="outfits">
             {result.outfits.map((o, n) => (
-              <OutfitCard key={`${result.ask}-${n}`} o={o} byId={byId} fit={fit} saved={isSaved(o)} onSave={() => onSave(o)} />
+              <OutfitCard key={`${result.ask}-${n}`} o={o} byId={byId} fit={fit} saved={isSaved(o)} onSave={() => onSave(o)} onWore={() => onWore(o)} wore={woreToday(o)} />
             ))}
           </div>
         </div>

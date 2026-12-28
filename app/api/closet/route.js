@@ -7,7 +7,7 @@ import { getPlan, pieceLimitFor, XL_PRICE_LABEL } from '../../../lib/server/plan
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const KEEP = ['id', 'image', 'cutout', 'original', 'section', 'redrawn', 'name', 'brand', 'category', 'type', 'colors', 'pattern', 'style', 'warmth', 'seasons', 'added', 'status'];
+const KEEP = ['id', 'image', 'cutout', 'original', 'section', 'redrawn', 'name', 'brand', 'category', 'type', 'colors', 'pattern', 'style', 'warmth', 'seasons', 'added', 'status', 'worn'];
 
 function cleanItem(i, user) {
   const out = {};
@@ -18,6 +18,10 @@ function cleanItem(i, user) {
   if (out.original !== undefined && !ok(out.original)) delete out.original;
   if (typeof out.image !== 'string' || !new RegExp(`^https://[a-z0-9-]+\\.public\\.blob\\.vercel-storage\\.com/closets/${user}/[A-Za-z0-9._-]+$`).test(out.image)) {
     out.image = null;
+  }
+  if (out.worn !== undefined) {
+    out.worn = Array.isArray(out.worn) ? out.worn.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-300) : undefined;
+    if (!out.worn?.length) delete out.worn;
   }
   if (out.status === 'tagging') out.status = 'manual';
   return out;
