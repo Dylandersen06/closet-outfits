@@ -47,6 +47,14 @@ export default function Home() {
   const aiReady = Boolean(me?.ai && (!me?.profiles || signedIn));
   const fit = signedIn ? me?.fit || 'any' : localFit;
 
+  // Color theme follows the fit: plum and blush for women's, charcoal and sage otherwise.
+  useEffect(() => {
+    const theme = fit === 'womens' ? 'womens' : 'neutral';
+    document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'womens' ? '#f6ece9' : '#efeae1');
+  }, [fit]);
+
   async function changeFit(next) {
     if (signedIn) {
       setMe((m) => ({ ...m, fit: next }));
