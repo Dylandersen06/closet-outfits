@@ -45,6 +45,13 @@ items by hand and outfits come from the built-in color matcher.
 Note: item photos are stored in Blob at long, random links, so they are private unless
 someone has the exact link.
 
+## Owner account
+
+Add `OWNER_USERNAMES` in Vercel → Settings → Environment Variables with your username
+(comma-separate more than one). Owners never pay, have no limits, and get an Owner section in the
+Account tab with sign-up numbers, this month's AI use, and a way to give someone Pro for free.
+Redeploy after changing it.
+
 ## Run it locally
 
 ```bash

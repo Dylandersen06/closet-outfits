@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { redis, profilesOn } from '../../../../lib/server/store';
+import { redis, profilesOn, isOwner } from '../../../../lib/server/store';
 import { currentUser } from '../../../../lib/server/auth';
 import { stripe, siteUrl } from '../../../../lib/server/stripe';
 
@@ -12,6 +12,7 @@ export async function POST(req) {
   }
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+  if (isOwner(user)) return NextResponse.json({ error: 'Owners never pay.' }, { status: 400 });
   const rec = await redis.get(`user:${user}`);
   if (rec?.plan === 'pro') return NextResponse.json({ error: 'You already have Pro.' }, { status: 400 });
 

@@ -242,6 +242,20 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink); }
 .bar { height: 6px; background: var(--paper-2); border-radius: 999px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--wine); }
 
+/* ---------- owner ---------- */
+.owner { border: 1.5px solid var(--ink); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 16px; background: var(--card); }
+.ownerStats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.ownerStats div { display: flex; flex-direction: column; }
+.ownerStats strong { font-family: var(--serif); font-size: 30px; font-weight: 500; line-height: 1.1; }
+.ownerStats span { font-size: 13px; color: var(--muted); }
+.grantRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.grantRow input { flex: 1 1 180px; }
+.people ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.people li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.people small { color: var(--muted); }
+.planTag { text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; font-size: 11px; }
+.planTag.is-pro, .planTag.is-owner { color: var(--wine); }
+
 /* ---------- story ---------- */
 .story { border-top: 1.5px solid var(--ink); margin-top: 28px; padding-top: 18px; display: flex; flex-direction: column; gap: 10px; max-width: 620px; }
 .story h2 { font-size: 26px; line-height: 1.15; font-style: italic; }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { jsonPost } from './shared';
 import Story from './Story';
+import OwnerPanel from './OwnerPanel';
 
 const FEATURES = {
   free: ['30 photo scans a month', '10 outfit requests a month', 'Closet saved to your account'],
@@ -78,44 +79,56 @@ export default function AccountView({ me, onSignIn, onSignOut }) {
         <button className="btn ghost small" onClick={onSignOut}>Sign out</button>
       </div>
 
+      {me.owner ? (
+        <div className="plan current">
+          <span className="eyebrow">Owner</span>
+          <p className="price">Free forever</p>
+          <ul><li>Unlimited photo scans</li><li>Unlimited outfit requests</li><li>No payment needed</li></ul>
+          <p className="badge">Your plan</p>
+        </div>
+      ) : (
+        <>
       <div className="plans">
-        <div className={pro ? 'plan' : 'plan current'}>
-          <span className="eyebrow">Free</span>
-          <p className="price">$0</p>
-          <ul>{FEATURES.free.map((f) => <li key={f}>{f}</li>)}</ul>
-          {!pro && <p className="badge">Your plan</p>}
+          <div className={pro ? 'plan' : 'plan current'}>
+            <span className="eyebrow">Free</span>
+            <p className="price">$0</p>
+            <ul>{FEATURES.free.map((f) => <li key={f}>{f}</li>)}</ul>
+            {!pro && <p className="badge">Your plan</p>}
+          </div>
+          <div className={pro ? 'plan pro current' : 'plan pro'}>
+            <span className="eyebrow">Pro</span>
+            <p className="price">{me.price}</p>
+            <ul>{FEATURES.pro.map((f) => <li key={f}>{f}</li>)}</ul>
+            {pro ? (
+              <p className="badge">Your plan</p>
+            ) : me.billing ? (
+              <button className="btn primary wide" onClick={() => go('/api/billing/checkout')} disabled={!!busy}>
+                {busy === '/api/billing/checkout' ? 'Opening checkout…' : 'Go Pro'}
+              </button>
+            ) : (
+              <p className="hint small">Payments are coming soon.</p>
+            )}
+          </div>
         </div>
-        <div className={pro ? 'plan pro current' : 'plan pro'}>
-          <span className="eyebrow">Pro</span>
-          <p className="price">{me.price}</p>
-          <ul>{FEATURES.pro.map((f) => <li key={f}>{f}</li>)}</ul>
-          {pro ? (
-            <p className="badge">Your plan</p>
-          ) : me.billing ? (
-            <button className="btn primary wide" onClick={() => go('/api/billing/checkout')} disabled={!!busy}>
-              {busy === '/api/billing/checkout' ? 'Opening checkout…' : 'Go Pro'}
-            </button>
-          ) : (
-            <p className="hint small">Payments are coming soon.</p>
-          )}
-        </div>
-      </div>
-
-      {me.hasBilling && (
-        <button className="btn ghost" onClick={() => go('/api/billing/portal')} disabled={!!busy}>
-          {busy === '/api/billing/portal' ? 'Opening…' : 'Manage subscription or cancel'}
-        </button>
+  
+        {me.hasBilling && (
+          <button className="btn ghost" onClick={() => go('/api/billing/portal')} disabled={!!busy}>
+            {busy === '/api/billing/portal' ? 'Opening…' : 'Manage subscription or cancel'}
+          </button>
+        )}
+        </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
 
-      {!pro && me.usage && (
+      {!pro && !me.owner && me.usage && (
         <div className="usage">
           <span className="eyebrow">This month</span>
           <Meter label="Photo scans" used={me.usage.scan || 0} limit={limits.scan || 30} />
           <Meter label="Outfit requests" used={me.usage.style || 0} limit={limits.style || 10} />
         </div>
       )}
-      <p className="hint small">Payments are handled securely by Stripe. Cancel anytime.</p>
+      {me.owner && <OwnerPanel />}
+      {!me.owner && <p className="hint small">Payments are handled securely by Stripe. Cancel anytime.</p>}
       <Story />
     </section>
   );

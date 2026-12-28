@@ -232,7 +232,7 @@ export default function Home() {
     ['closet', 'Closet', items.length],
     ['outfits', 'Get dressed'],
     ['saved', 'Saved', saved.length],
-    ['account', me.plan === 'pro' ? 'Account · Pro' : 'Account'],
+    ['account', me.owner ? 'Owner' : me.plan === 'pro' ? 'Account · Pro' : 'Account'],
   ];
 
   return (

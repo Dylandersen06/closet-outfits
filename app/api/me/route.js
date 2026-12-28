@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { redis, profilesOn } from '../../../lib/server/store';
+import { redis, profilesOn, isOwner } from '../../../lib/server/store';
 import { currentUser } from '../../../lib/server/auth';
 import { LIMITS, billingOn, PRICE_LABEL, getUsage } from '../../../lib/server/plan';
 
@@ -18,7 +18,8 @@ export async function GET() {
     ...base,
     user,
     displayName: record.displayName,
-    plan: record.plan === 'pro' ? 'pro' : 'free',
+    plan: isOwner(user) ? 'owner' : record.plan === 'pro' ? 'pro' : 'free',
+    owner: isOwner(user),
     hasBilling: Boolean(record.stripeCustomer),
     usage: await getUsage(user),
   });

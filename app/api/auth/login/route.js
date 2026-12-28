@@ -20,6 +20,7 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Wrong username or password.' }, { status: 401 });
   }
   await redis.del(triesKey);
+  await redis.sadd('users', user);
   await startSession(user);
   return NextResponse.json({ user, displayName: record.displayName });
 }

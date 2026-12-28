@@ -22,6 +22,7 @@ export async function POST(req) {
   // nx: only create if the username is free
   const ok = await redis.set(`user:${user}`, record, { nx: true });
   if (!ok) return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
+  await redis.sadd('users', user);
   await startSession(user);
   return NextResponse.json({ user, displayName: record.displayName });
 }
