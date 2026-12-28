@@ -30,6 +30,7 @@ export default function Home() {
   const queue = useRef(Promise.resolve());
   const renderBlocked = useRef(false);
   const piecesFull = useRef(false);
+  const unsorted = useRef(0);
   const pendingStudio = useRef(new Map());
   const studioRunning = useRef(false);
   const cameraOpen = useRef(false);
@@ -145,6 +146,7 @@ export default function Home() {
   // Photos go into a line and are handled one after another, so the camera never has to wait.
   function enqueue(files) {
     setMessage(null);
+    unsorted.current = 0;
     setBusy((b) => b + files.length);
     for (const f of files) {
       queue.current = queue.current
@@ -275,12 +277,19 @@ export default function Home() {
           };
         });
         made.push(...pieces);
-      } else {
+      } else if (!aiReady) {
+        // no AI on this app (or not signed in): nothing can sort it, so keep the plain photo
         const src = await shrinkDataUrl(photo, 1000);
         const image = await storeImage(await shrinkDataUrl(photo, 800));
         const id = uid();
         pendingStudio.current.set(id, { src, redrawn: false });
         made.push({ id, image, status: 'manual', name: '', category: null, colors: [], added: Date.now() });
+      } else {
+        // Only sorted pieces go into the closet. This photo couldn't be sorted, so it stays out.
+        commit(state.current.items.filter((i) => i.id !== placeholderId));
+        unsorted.current += 1;
+        setMessage({ text: `${unsorted.current === 1 ? 'One photo' : `${unsorted.current} photos`} couldn’t be sorted, so ${unsorted.current === 1 ? 'it wasn’t' : 'they weren’t'} added. Try again with the clothes spread out in good light.` });
+        return;
       }
     } catch (e) {
       commit([...made, ...state.current.items.filter((i) => i.id !== placeholderId)]);
