@@ -58,7 +58,8 @@ Finish with ONLY this JSON as your final message, nothing after it:
       outfits: cleanOutfits(parsed.outfits, items),
       sources: sourcesFrom(data),
     });
-  } catch {
+  } catch (e) {
+    console.error('[outfits] stylist failed', String(e?.message || e).slice(0, 500));
     await refund(g.user, 'style');
     return NextResponse.json({ error: 'ai_failed', message: 'The stylist hit a snag. Try again.' }, { status: 502 });
   }

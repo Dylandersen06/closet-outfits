@@ -57,11 +57,13 @@ Only this one item: no people, no mannequin, no other clothes, no props, no word
     });
     const file = (result.files || []).find((f) => f.mediaType?.startsWith('image/'));
     if (!file) {
+      console.error('[render] no image came back', (result.text || '').slice(0, 300));
       await refund(g.user, 'render');
       return NextResponse.json({ error: 'no_image' }, { status: 502 });
     }
     return NextResponse.json({ image: `data:${file.mediaType};base64,${file.base64}` });
   } catch (e) {
+    console.error('[render] image AI failed', String(e?.message || e).slice(0, 500));
     await refund(g.user, 'render');
     return NextResponse.json({ error: 'render_failed', detail: String(e?.message || e).slice(0, 200) }, { status: 502 });
   }

@@ -71,6 +71,8 @@ export async function POST(req) {
     }),
   });
   if (!res.ok) {
+    const detail = (await res.clone().text()).slice(0, 500);
+    console.error('[detect] AI call failed', res.status, detail);
     await refund(g.user, 'scan');
     return NextResponse.json({ error: 'ai_failed', detail: (await res.text()).slice(0, 300) }, { status: 502 });
   }
@@ -92,7 +94,8 @@ export async function POST(req) {
       };
     });
     return NextResponse.json({ items });
-  } catch {
+  } catch (e) {
+    console.error('[detect] could not read AI reply', String(e).slice(0, 200), text.slice(0, 300));
     await refund(g.user, 'scan');
     return NextResponse.json({ error: 'parse_failed' }, { status: 502 });
   }
