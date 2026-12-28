@@ -429,6 +429,7 @@ export default function Home() {
 
   return (
     <main className="app">
+      <Backdrop />
       <header className="top">
         <span className="wordmark">Hanger</span>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
@@ -478,7 +479,7 @@ export default function Home() {
       )}
 
       {tab === 'closet' && (
-        <ClosetView items={items} loaded={loaded} onOpen={setEditing} onAdd={openCamera} onMove={updateMany} onRemove={removeItems} />
+        <ClosetView name={me?.displayName || me?.user} items={items} loaded={loaded} onOpen={setEditing} onAdd={openCamera} onMove={updateMany} onRemove={removeItems} />
       )}
 
       {tab === 'outfits' && (
@@ -540,5 +541,20 @@ function TabIcon({ id }) {
         </>
       )}
     </svg>
+  );
+}
+
+
+// Soft shapes behind everything: a closet-door arch, a sun circle, a pill and a stitched line.
+function Backdrop() {
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <span className="shape arch" />
+      <span className="shape sun" />
+      <span className="shape pill" />
+      <svg className="shape stitch" viewBox="0 0 300 120" fill="none">
+        <path d="M5 90 C 60 10, 120 10, 150 60 S 240 120, 295 30" stroke="currentColor" strokeWidth="2.5" strokeDasharray="7 9" strokeLinecap="round" />
+      </svg>
+    </div>
   );
 }

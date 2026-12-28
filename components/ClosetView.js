@@ -40,7 +40,7 @@ function groupItems(items, sortBy) {
   }));
 }
 
-export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRemove }) {
+export default function ClosetView({ name, items, loaded, onOpen, onAdd, onMove, onRemove }) {
   const [sortBy, setSortBy] = useState('type');
   const [query, setQuery] = useState('');
   const [organize, setOrganize] = useState(false);
@@ -72,7 +72,8 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
   if (loaded && items.length === 0) {
     return (
       <div className="empty">
-        <h2>Start with a few photos</h2>
+        <EmptyRack />
+        <h2>An empty rack.</h2>
         <p>
           Take a photo of one item, or lay out a bunch of clothes and get them all in one shot. The app finds each piece,
           cuts it out and sorts it for you.
@@ -86,10 +87,14 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
 
   return (
     <section>
-      <p className="total">
-        <strong>{items.filter((i) => i.status !== 'tagging').length}</strong> pieces
-        {summary.length > 0 && <span> · {summary.length} sections</span>}
-      </p>
+      <div className="closetHero">
+        <p className="heroKicker">{name ? `${name}’s` : 'Your'}</p>
+        <h1 className="heroTitle">Closet</h1>
+        <div className="heroStats">
+          <span><strong>{items.filter((i) => i.status !== 'tagging').length}</strong> pieces</span>
+          <span><strong>{summary.length}</strong> sections</span>
+        </div>
+      </div>
 
       <div className="closetBar">
         <input
@@ -160,13 +165,13 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
               )}
             </div>
             <div className="railTrack">
-              <div className="rod" aria-hidden="true" />
+              <div className="rod" aria-hidden="true"><span className="bracket l" /><span className="bracket r" /></div>
               <div className="railItems">
-                {g.items.map((i) => (
-                  <button key={i.id} className="hanging" onClick={() => onOpen(i.id)}>
+                {g.items.map((i, n) => (
+                  <button key={i.id} className="hanging" style={{ '--tilt': `${[-1.4, 0.9, -0.5, 1.3, -1, 0.4][n % 6]}deg` }} onClick={() => onOpen(i.id)}>
                     <Hook />
                     <span className="hangPhoto"><img src={i.image} alt={i.name || 'Clothing item'} /></span>
-                    <span className="hangName">{i.name || 'Unnamed'}</span>
+                    <span className="hangTag"><span className="hole" />{i.brand ? <em>{i.brand}</em> : null}{i.name || 'Unnamed'}</span>
                   </button>
                 ))}
               </div>
@@ -234,6 +239,17 @@ function Hook() {
     <svg className="hook" viewBox="0 0 40 22" width="40" height="22" aria-hidden="true">
       <path d="M20 2 a4 4 0 1 1 -4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <path d="M20 6 L20 9 L4 20 L36 20 L20 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function EmptyRack() {
+  return (
+    <svg className="emptyRack" viewBox="0 0 220 110" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 20 H210" strokeWidth="5" className="emptyRod" />
+      <path d="M60 20 v6 l-26 20 h52 l-26 -20" />
+      <path d="M110 20 v6 l-26 20 h52 l-26 -20" transform="rotate(6 110 30)" />
+      <path d="M160 20 v6 l-26 20 h52 l-26 -20" transform="rotate(-4 160 30)" />
     </svg>
   );
 }

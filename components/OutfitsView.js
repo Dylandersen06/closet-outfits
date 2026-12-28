@@ -83,7 +83,7 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
   return (
     <section>
       <form className="ask" onSubmit={go}>
-        <label htmlFor="ask" className="askLabel">Where are you headed?</label>
+        <label htmlFor="ask" className="askLabel">Where are you <em>headed?</em></label>
         <div className="askBox">
           <textarea
             id="ask"
