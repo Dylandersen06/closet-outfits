@@ -35,9 +35,13 @@ const POSE = {
 export async function POST(req) {
   if (process.env.RENDER_OFF === '1') return NextResponse.json({ error: 'off' }, { status: 503 });
   const body = await req.json().catch(() => null);
+  console.log('[render] request', JSON.stringify({ kind: String(body?.image || '').slice(0, 30), len: String(body?.image || '').length, category: body?.category }));
   let m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(body?.image || '');
   const fromUrl = !m && /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/closets\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(String(body?.image || ''));
-  if (!m && !fromUrl) return NextResponse.json({ error: 'bad_image' }, { status: 400 });
+  if (!m && !fromUrl) {
+    console.error('[render] unusable image', String(body?.image || '').slice(0, 120));
+    return NextResponse.json({ error: 'bad_image', message: 'That photo couldn’t be read.' }, { status: 400 });
+  }
   if (m && m[2].length > 3_000_000) return NextResponse.json({ error: 'too_big' }, { status: 413 });
 
   const category = String(body.category || 'top');
@@ -49,7 +53,10 @@ export async function POST(req) {
   const pose = section === 'socks' ? POSE.socks : section === 'shorts' ? POSE.shorts : POSE[category] || POSE.top;
 
   const g = await gate('render');
-  if (!g.ok) return g.res;
+  if (!g.ok) {
+    console.error('[render] gate said no', g.res.status);
+    return g.res;
+  }
 
   // An older piece already in the closet: fetch its saved photo (only from this person's own folder).
   if (fromUrl) {

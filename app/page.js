@@ -264,8 +264,12 @@ export default function Home() {
     return [];
   }
 
+  const lastRenderError = useRef('');
   async function hangerPhoto(crop, tags) {
-    if (renderBlocked.current) return null;
+    if (renderBlocked.current) {
+      lastRenderError.current = 'Hanger photos are paused for this session.';
+      return null;
+    }
     try {
       const res = await jsonPost('/api/render', {
         image: crop,
@@ -275,11 +279,15 @@ export default function Home() {
         colors: tags.colors,
         brand: tags.brand,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.image) return data.image;
+      lastRenderError.current = `${data.message || data.error || 'No picture came back'} (code ${res.status})`;
       if (res.status === 402) { renderBlocked.current = true; needPro(data.message); }
       if (res.status === 503) renderBlocked.current = true;
-    } catch {}
+    } catch (e) {
+      lastRenderError.current = `Couldn’t reach the server (${String(e?.message || e).slice(0, 60)})`;
+    }
+    console.warn('[hanger photo]', lastRenderError.current);
     return null;
   }
 
@@ -296,6 +304,7 @@ export default function Home() {
         const src = item.original || item.image; // a saved photo URL (the server fetches it) or a photo kept on this phone
         const hanger = await hangerPhoto(src, item);
         if (!hanger) return;
+        lastRenderError.current = '';
         const image = await storeImage(hanger);
         const original = item.original || item.image;
         updateItem(item.id, { image, original, redrawn: true });
@@ -311,7 +320,8 @@ export default function Home() {
       }
     });
     feel(ok ? 'done' : 'tick');
-    if (ok < list.length) setMessage({ text: ok ? `Cleaned up ${ok} of ${list.length}. The rest hit a snag, so try those again.` : 'The cleanup hit a snag. Try again in a minute.' });
+    if (ok < list.length) setMessage({ text: `${ok ? `Cleaned up ${ok} of ${list.length}.` : 'The cleanup didn’t work.'} Reason: ${lastRenderError.current || 'unknown'}` });
+    else setMessage({ text: ok === 1 ? 'Cleaned up.' : `Cleaned up ${ok} pieces.` });
   }
 
   // How many more pieces fit on this person's plan (signed in, not Pro XL or owner).
@@ -348,13 +358,16 @@ export default function Home() {
     if (trimmed) found = found.slice(0, Math.max(0, room));
 
     const made = [];
+    let renderFail = '';
     try {
       if (found.length) {
         const pieces = await inParallel(found, 3, async (f) => {
           const crop = await cropImage(photo, f.box, 1000);
           const { box, visible, confidence, ...tags } = f;
           // already store-photo neat: a free cleanup is enough, no paid redraw. Pants and shorts always get redrawn flat.
-          const hanger = tags.neat && tags.category !== 'bottom' ? null : await hangerPhoto(crop, tags);
+          const wanted = !(tags.neat && tags.category !== 'bottom');
+          const hanger = wanted ? await hangerPhoto(crop, tags) : null;
+          if (wanted && !hanger) renderFail = lastRenderError.current || 'unknown';
           const image = await storeImage(hanger || (await shrinkDataUrl(crop, 800)));
           const original = hanger ? await storeImage(await shrinkDataUrl(crop, 600), true) : null;
           const id = uid();
@@ -369,6 +382,7 @@ export default function Home() {
           };
         });
         made.push(...pieces);
+        if (renderFail) setMessage({ text: `Saved, but the clean hanger photo didn’t work. Reason: ${renderFail}` });
       } else if (!aiReady) {
         // no AI on this app (or not signed in): nothing can sort it, so keep the plain photo
         const src = await shrinkDataUrl(photo, 1000);
