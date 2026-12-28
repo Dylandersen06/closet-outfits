@@ -28,6 +28,7 @@ export default function Home() {
   const [camera, setCamera] = useState(false);
   const [localFit, setLocalFit] = useState('any');
   const queue = useRef(Promise.resolve());
+  const renderBlocked = useRef(false);
   const fileRef = useRef(null);
   const state = useRef({ items: [], saved: [] });
   const saveTimer = useRef(null);
@@ -172,11 +173,39 @@ export default function Home() {
     const made = [];
     if (found.length) {
       for (const f of found) {
-        const studio = await studioPhoto(await cropImage(photo, f.box, 1000));
+        const crop = await cropImage(photo, f.box, 1000);
+        const { box, ...tags } = f;
+        // AI redraw: the piece hanging neatly on a hanger, stretched out and wrinkle-free
+        let base = crop;
+        let redrawn = false;
+        if (!renderBlocked.current) {
+          try {
+            const res = await jsonPost('/api/render', { image: crop, category: tags.category, section: tags.section, name: tags.name });
+            const data = await res.json();
+            if (res.ok && data.image) {
+              base = data.image;
+              redrawn = true;
+            } else if (res.status === 402) {
+              renderBlocked.current = true;
+              needPro(data.message);
+            } else if (res.status === 503) {
+              renderBlocked.current = true;
+            }
+          } catch {}
+        }
+        const studio = await studioPhoto(base);
         const image = await storeImage(studio.image);
         const cutout = studio.cutout ? await storeImage(studio.cutout) : null;
-        const { box, ...tags } = f;
-        made.push({ ...tags, id: uid(), image, ...(cutout ? { cutout } : {}), status: 'done', added: Date.now() });
+        const original = redrawn ? await storeImage(await shrinkDataUrl(crop, 600)) : null;
+        made.push({
+          ...tags,
+          id: uid(),
+          image,
+          ...(cutout ? { cutout } : {}),
+          ...(original ? { original, redrawn: true } : {}),
+          status: 'done',
+          added: Date.now(),
+        });
       }
     } else {
       const studio = await studioPhoto(await shrinkDataUrl(photo, 1000));

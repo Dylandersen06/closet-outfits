@@ -45,6 +45,15 @@ items by hand and outfits come from the built-in color matcher.
 Note: item photos are stored in Blob at long, random links, so they are private unless
 someone has the exact link.
 
+## Hanger photos
+
+After the app finds each piece, it asks an image model on Vercel AI Gateway
+(default `google/gemini-3.1-flash-lite-image`, about 3–4¢ per piece) to redraw it hanging
+neatly on a hanger, stretched out and wrinkle-free. It signs in with the Vercel project's own
+credentials, so there's no key to add; the cost comes out of your Vercel AI Gateway credits.
+Your original photo is kept too (tap an item, then "Your photo"). Set `RENDER_MODEL` to use a
+different model, or `RENDER_OFF=1` to switch the redraw off.
+
 ## Owner account
 
 Add `OWNER_USERNAMES` in Vercel → Settings → Environment Variables with your username

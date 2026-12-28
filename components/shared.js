@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Mannequin from './Mannequin';
+import { SECTIONS, sectionFor } from '../lib/sections';
 
 export const CATS = [
   { id: 'top', label: 'Tops' },
@@ -15,7 +16,7 @@ export const CAT_LABEL = Object.fromEntries(CATS.map((c) => [c.id, c.label]));
 export const STYLES = ['casual', 'dressy', 'sporty', 'work'];
 export const WARMTH = ['light', 'medium', 'warm'];
 export const SORTS = [
-  { id: 'type', label: 'Type' },
+  { id: 'type', label: 'Section' },
   { id: 'color', label: 'Color' },
   { id: 'style', label: 'Style' },
   { id: 'warmth', label: 'Warmth' },
@@ -47,11 +48,26 @@ function TagPicker({ label, options, value, onPick }) {
   );
 }
 
+function SheetPhoto({ item }) {
+  const [orig, setOrig] = useState(false);
+  return (
+    <div className="sheetPhoto">
+      <img src={orig && item.original ? item.original : item.image} alt={item.name || 'Clothing item'} />
+      {item.original && (
+        <div className="viewToggle" role="group" aria-label="Which photo">
+          <button type="button" className={!orig ? 'tag on' : 'tag'} aria-pressed={!orig} onClick={() => setOrig(false)}>On hanger (AI)</button>
+          <button type="button" className={orig ? 'tag on' : 'tag'} aria-pressed={orig} onClick={() => setOrig(true)}>Your photo</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function EditSheet({ item, onChange, onRemove, onClose }) {
   return (
     <div className="sheetBack" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Edit item" onClick={(e) => e.stopPropagation()}>
-        <img src={item.image} alt={item.name || 'Clothing item'} />
+        <SheetPhoto item={item} />
         <label className="field">
           <span className="fieldLabel">Name</span>
           <input value={item.name || ''} onChange={(e) => onChange({ name: e.target.value })} placeholder="e.g. Black denim jacket" />
@@ -62,9 +78,12 @@ export function EditSheet({ item, onChange, onRemove, onClose }) {
         </label>
         <TagPicker
           label="What is it?"
-          options={CATS.map((c) => [c.id, c.label])}
-          value={item.category || null}
-          onPick={(v) => onChange({ category: v, status: v ? 'done' : 'manual' })}
+          options={SECTIONS.map((x) => [x.id, x.label])}
+          value={sectionFor(item)}
+          onPick={(v) => {
+            const sec = SECTIONS.find((x) => x.id === v);
+            onChange(sec ? { section: sec.id, category: sec.category, status: 'done' } : { section: null, category: null, status: 'manual' });
+          }}
         />
         <label className="field">
           <span className="fieldLabel">Colors</span>

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { gate } from '../../../lib/server/gate';
+import { SECTIONS, SECTION_BY_ID } from '../../../lib/sections';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -20,6 +21,7 @@ Reply with ONLY a JSON object, no other text:
   "box": [left, top, right, bottom],
   "name": "short name, e.g. Black Levi's denim jacket",
   "brand": "the brand if a logo, label, tag or signature design makes it clear (e.g. Nike, Patagonia, Levi's), else empty",
+  "section": one of ${JSON.stringify(SECTIONS.map((x) => x.id))} (t-shirts vs shirts vs sweatshirts & hoodies vs sweaters etc.),
   "category": one of ${JSON.stringify(CATEGORIES)},
   "type": "specific type, e.g. t-shirt, hoodie, jeans, sneakers, cap",
   "colors": ["main color", "second color if any"],
@@ -74,7 +76,8 @@ export async function POST(req) {
       return {
         ...it,
         box: [l, t, r, b],
-        category: CATEGORIES.includes(it.category) ? it.category : 'top',
+        section: SECTION_BY_ID[it.section] ? it.section : undefined,
+        category: SECTION_BY_ID[it.section] ? SECTION_BY_ID[it.section].category : CATEGORIES.includes(it.category) ? it.category : 'top',
         colors: Array.isArray(it.colors) ? it.colors.slice(0, 3) : [],
         brand: it.brand ? String(it.brand).slice(0, 40) : '',
       };

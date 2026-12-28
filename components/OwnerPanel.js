@@ -56,6 +56,7 @@ export default function OwnerPanel() {
             <div><strong>{stats.newThisWeek}</strong><span>new this week</span></div>
             <div><strong>{stats.usage.scan}</strong><span>photo scans this month</span></div>
             <div><strong>{stats.usage.style}</strong><span>outfit requests this month</span></div>
+            <div><strong>{stats.usage.render || 0}</strong><span>hanger photos this month</span></div>
           </div>
 
           <div className="field">

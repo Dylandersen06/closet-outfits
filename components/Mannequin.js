@@ -1,5 +1,7 @@
 'use client';
 
+import { sectionFor } from '../lib/sections';
+
 // A store mannequin, dressed with the outfit's cut-out pieces.
 // fit: 'mens' | 'womens' | 'any' changes the mannequin's shape.
 
@@ -60,12 +62,12 @@ const SPOTS = {
 const HAT = /\b(hat|cap|beanie|beret|bucket|visor|headband)\b/i;
 
 export default function Mannequin({ pieces, fit = 'any' }) {
-  const worn = pieces.filter((p) => p.cutout);
+  const worn = pieces.filter((p) => p.cutout && sectionFor(p) !== 'socks');
   return (
     <div className="mq" role="img" aria-label={`Mannequin wearing ${worn.map((p) => p.name || p.category).join(', ')}`}>
       <Form fit={fit} />
       {worn.map((p) => {
-        const kind = p.category === 'accessory' && HAT.test(`${p.type} ${p.name}`) ? 'hat' : p.category;
+        const kind = p.category === 'accessory' && (sectionFor(p) === 'hats' || HAT.test(`${p.type} ${p.name}`)) ? 'hat' : p.category;
         const s = SPOTS[kind] || SPOTS.accessory;
         return (
           <img

@@ -6,8 +6,8 @@ import Story from './Story';
 import OwnerPanel from './OwnerPanel';
 
 const FEATURES = {
-  free: ['30 photo scans a month', '10 outfit requests a month', 'Closet saved to your account'],
-  pro: ['Unlimited photo scans', 'Unlimited outfit requests', 'Everything in Free'],
+  free: ['30 photo scans a month', '10 hanger photos a month', '10 outfit requests a month', 'Closet saved to your account'],
+  pro: ['Unlimited photo scans', 'Hundreds of hanger photos', 'Unlimited outfit requests', 'Everything in Free'],
 };
 
 function Meter({ label, used, limit }) {
@@ -101,7 +101,7 @@ export default function AccountView({ me, fit, onFit, onSignIn, onSignOut }) {
         <div className="plan current">
           <span className="eyebrow">Owner</span>
           <p className="price">Free forever</p>
-          <ul><li>Unlimited photo scans</li><li>Unlimited outfit requests</li><li>No payment needed</li></ul>
+          <ul><li>Unlimited photo scans</li><li>Unlimited hanger photos</li><li>Unlimited outfit requests</li><li>No payment needed</li></ul>
           <p className="badge">Your plan</p>
         </div>
       ) : (
@@ -143,6 +143,7 @@ export default function AccountView({ me, fit, onFit, onSignIn, onSignOut }) {
           <span className="eyebrow">This month</span>
           <Meter label="Photo scans" used={me.usage.scan || 0} limit={limits.scan || 30} />
           <Meter label="Outfit requests" used={me.usage.style || 0} limit={limits.style || 10} />
+          <Meter label="Hanger photos" used={me.usage.render || 0} limit={limits.render || 10} />
         </div>
       )}
       {me.owner && <OwnerPanel />}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CATS, CAT_LABEL, STYLES, WARMTH, SORTS, cap, CameraIcon } from './shared';
+import { SECTIONS, SECTION_BY_ID, sectionFor } from '../lib/sections';
 
 // ---------- My closet: see everything, sort it, organize it ----------
 function groupItems(items, sortBy) {
@@ -10,13 +11,13 @@ function groupItems(items, sortBy) {
     return [{ key: 'all', label: 'Newest first', items: [...list].sort((a, b) => (b.added || 0) - (a.added || 0)) }];
   }
   const keyFor = {
-    type: (i) => i.category || '',
+    type: (i) => sectionFor(i) || '',
     color: (i) => (i.colors?.[0] || '').toLowerCase(),
     style: (i) => i.style || '',
     warmth: (i) => i.warmth || '',
   }[sortBy];
   const order = {
-    type: CATS.map((c) => c.id),
+    type: SECTIONS.map((x) => x.id),
     style: STYLES,
     warmth: WARMTH,
   }[sortBy];
@@ -34,7 +35,7 @@ function groupItems(items, sortBy) {
   });
   return keys.map((k) => ({
     key: k || 'none',
-    label: !k ? (sortBy === 'type' ? 'Needs sorting' : 'Not set') : sortBy === 'type' ? CAT_LABEL[k] : cap(k),
+    label: !k ? (sortBy === 'type' ? 'Needs sorting' : 'Not set') : sortBy === 'type' ? SECTION_BY_ID[k]?.label || cap(k) : cap(k),
     items: groups.get(k),
   }));
 }
@@ -50,7 +51,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
   const q = query.trim().toLowerCase();
   const filtered = q
     ? items.filter((i) =>
-        [i.name, i.brand, i.type, CAT_LABEL[i.category], ...(i.colors || []), i.style, i.pattern].join(' ').toLowerCase().includes(q)
+        [i.name, i.brand, i.type, CAT_LABEL[i.category], SECTION_BY_ID[sectionFor(i)]?.label, ...(i.colors || []), i.style, i.pattern].join(' ').toLowerCase().includes(q)
       )
     : items;
   const groups = groupItems(filtered, sortBy);
@@ -79,7 +80,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
     );
   }
 
-  const summary = CATS.map((c) => [c.label, items.filter((i) => i.category === c.id).length]).filter(([, n]) => n);
+  const summary = SECTIONS.map((x) => [x.label, items.filter((i) => i.status !== 'tagging' && sectionFor(i) === x.id).length]).filter(([, n]) => n);
 
   return (
     <section>
@@ -119,16 +120,16 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
           <span>{picked.size ? `${picked.size} selected — move to:` : 'Tap items to select them, then tap where they belong.'}</span>
           {picked.size > 0 && (
             <div className="bulkTags">
-              {CATS.map((c) => (
+              {SECTIONS.map((x) => (
                 <button
-                  key={c.id}
+                  key={x.id}
                   className="tag light"
                   onClick={() => {
-                    onMove(picked, { category: c.id, status: 'done' });
+                    onMove(picked, { section: x.id, category: x.category, status: 'done' });
                     setPicked(new Set());
                   }}
                 >
-                  {c.label}
+                  {x.label}
                 </button>
               ))}
               <button className="tag light danger" onClick={() => { onRemove(picked); setPicked(new Set()); }}>Remove</button>
@@ -171,7 +172,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
                     </button>
                     <span className="cardText">
                       <strong>{i.name || 'Unnamed item'}</strong>
-                      <small>{i.category ? CAT_LABEL[i.category] : 'Needs sorting'}</small>
+                      <small>{sectionFor(i) ? SECTION_BY_ID[sectionFor(i)].label : 'Needs sorting'}</small>
                     </span>
                   </div>
                 ) : (
@@ -181,7 +182,7 @@ export default function ClosetView({ items, loaded, onOpen, onAdd, onMove, onRem
                       <strong>{i.name || 'Tap to sort'}</strong>
                       <small>
                         {i.brand ? `${i.brand} · ` : ''}
-                        {i.category ? CAT_LABEL[i.category] : 'Needs sorting'}
+                        {sectionFor(i) ? SECTION_BY_ID[sectionFor(i)].label : 'Needs sorting'}
                         {i.colors?.length ? ` · ${i.colors.join(', ')}` : ''}
                       </small>
                     </span>

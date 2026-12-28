@@ -11,6 +11,7 @@
     "@imgly/background-removal": "^1.7.0",
     "@upstash/redis": "^1.41.1",
     "@vercel/blob": "^3.0.1",
+    "ai": "^7.1.21",
     "idb-keyval": "^6.2.1",
     "next": "^15.1.0",
     "react": "^19.0.0",
