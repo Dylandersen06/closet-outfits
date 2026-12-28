@@ -53,6 +53,29 @@ export default function Home() {
   const aiReady = Boolean(me?.ai && (!me?.profiles || signedIn));
   const fit = signedIn ? me?.fit || 'any' : localFit;
 
+  // When the app comes back on screen, check for a newer version and reload into it
+  // (only when nothing is in progress, so no photos or edits get lost).
+  const idle = useRef(true);
+  idle.current = !camera && !busy && !editing;
+  useEffect(() => {
+    const mine = process.env.NEXT_PUBLIC_BUILD;
+    if (!mine || mine === 'dev') return;
+    async function check() {
+      if (document.visibilityState !== 'visible' || !idle.current) return;
+      try {
+        const r = await fetch('/api/version', { cache: 'no-store' });
+        const { build } = await r.json();
+        if (build && build !== 'dev' && build !== mine && idle.current) window.location.reload();
+      } catch {}
+    }
+    document.addEventListener('visibilitychange', check);
+    const t = setInterval(check, 5 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      clearInterval(t);
+    };
+  }, []);
+
   // Color theme follows the fit: plum and blush for women's, charcoal and sage otherwise.
   useEffect(() => {
     const theme = fit === 'womens' ? 'womens' : 'neutral';

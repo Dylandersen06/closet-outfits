@@ -79,6 +79,7 @@ Centered, filling most of the frame, on a plain seamless warm light-gray backdro
 Keep it the SAME item: same colors, fabric, fit, pockets, collar, logos, graphics, text and print in the same places. Do not invent, remove or change any logo, text or design.
 Only this one item: no people, no mannequin, no other clothes, no props, no words added. Portrait 4:5.`;
 
+  console.log('[render] drawing', JSON.stringify({ category, section, fromUrl }));
   try {
     const image = await draw(m[2], m[1], prompt);
     return NextResponse.json({ image });

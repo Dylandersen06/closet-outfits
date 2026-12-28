@@ -506,3 +506,7 @@ body::after {
 .wrapTap.next { right: 0; width: 70%; }
 .wrapTap:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
 @media (prefers-reduced-motion: reduce) { .wrapBody { animation: none; } }
+
+/* header spans the whole width so nothing peeks past its edges */
+.top { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; z-index: 30; }
+@media (max-width: 520px) { .top { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }
