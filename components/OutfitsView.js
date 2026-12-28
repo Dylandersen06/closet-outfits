@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { OutfitCard, jsonPost } from './shared';
 import { makeOutfits } from '../lib/outfits';
 import { readPlan } from '../lib/plans';
+import { WeatherCard, WeatherIcon, knownCoords, askCoords } from './Weather';
 
 const IDEAS = [
   'Dinner at a nice Italian place downtown',
@@ -14,7 +15,7 @@ const IDEAS = [
 ];
 
 // Voice typing with the browser's own speech recognition, when it has one.
-function useVoice(onText) {
+export function useVoice(onText) {
   const [listening, setListening] = useState(false);
   const [supported, setSupported] = useState(false);
   const rec = useRef(null);
@@ -63,7 +64,8 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
     setBusy(true);
     try {
       if (!aiReady) throw Object.assign(new Error(), { local: true });
-      const res = await jsonPost('/api/outfits', { items: sorted, ask: text, fit });
+      const coords = await knownCoords();
+      const res = await jsonPost('/api/outfits', { items: sorted, ask: text, fit, coords });
       const data = await res.json();
       if (res.status === 401) return onNeedSignIn(data.message);
       if (res.status === 402) return onNeedPro(data.message);
@@ -78,6 +80,14 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
     } finally {
       setBusy(false);
     }
+  }
+
+  async function weatherHere() {
+    const c = await askCoords();
+    if (!c) return setError('Location is off, so I can’t get the weather near you. You can name the town instead.');
+    const res = await jsonPost('/api/weather', c);
+    const data = await res.json().catch(() => ({}));
+    if (data.weather) setResult((r) => ({ ...r, weather: data.weather }));
   }
 
   return (
@@ -128,6 +138,15 @@ export default function OutfitsView({ items, byId, aiReady, isSaved, onSave, onN
 
       {result && result.outfits?.length > 0 && (
         <div className="result">
+          {result.weather ? (
+            <WeatherCard w={result.weather} />
+          ) : (
+            !result.quick && (
+              <button type="button" className="wxAsk" onClick={weatherHere}>
+                <WeatherIcon kind="partly" size={20} /> Show the weather near me
+              </button>
+            )
+          )}
           <div className="brief">
             <span className="eyebrow">For “{result.ask}”</span>
             {result.place && <p className="place">{result.place}</p>}

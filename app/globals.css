@@ -388,3 +388,79 @@ body::after {
 .who strong { font-family: var(--serif); font-weight: 400; font-size: 22px; }
 .btn.primary, .btn:not(.ghost):not(.danger) { background: var(--accent); border-color: var(--accent); }
 @media (max-width: 520px) { .heroTitle { font-size: 56px; } .askLabel { font-size: 34px; } }
+
+/* ---------- five tabs ---------- */
+.tabbar { grid-template-columns: repeat(5, 1fr); }
+.tabBtn { font-size: 11px; }
+
+/* ---------- weather ---------- */
+.wxCard { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--ink); color: var(--surface); max-width: 640px; position: relative; overflow: hidden; }
+.wxCard::after { content: ''; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: var(--accent); opacity: 0.35; }
+.wxCard.wxk-sun::after { background: #e8b54a; opacity: 0.45; }
+.wxCard.wxk-rain::after, .wxCard.wxk-storm::after { background: #6f8fb5; opacity: 0.45; }
+.wxCard.wxk-snow::after { background: #dfe9f2; opacity: 0.3; }
+.wxCard.muted { background: var(--surface); color: var(--ink-2); border: 1px dashed var(--wood); }
+.wxCard.muted::after { display: none; }
+.wxMain { display: flex; flex-direction: column; gap: 1px; position: relative; z-index: 1; }
+.wxIcon { flex-shrink: 0; position: relative; z-index: 1; }
+.wxPlace { margin: 0; font-size: 13px; font-weight: 600; opacity: 0.8; }
+.wxTemp { margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.wxTemp strong { font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1; }
+.wxTemp span { font-size: 15px; font-weight: 600; }
+.wxMeta, .wxNote { margin: 0; font-size: 13px; opacity: 0.85; }
+.wxAsk { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px dashed var(--wood); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wxStrip { background: var(--ink); color: var(--surface); border-radius: 18px; padding: 14px 12px 12px; }
+.wxStrip .wxPlace { padding: 0 4px 8px; }
+.wxDays { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.wxDays::-webkit-scrollbar { display: none; }
+.wxDay { flex: 1 0 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); }
+.wxDayName { font-size: 12px; font-weight: 700; }
+.wxHi { font-weight: 700; font-size: 15px; }
+.wxLo { font-size: 13px; opacity: 0.7; }
+.wxRain { font-size: 11px; font-weight: 700; color: #9cc3ee; }
+
+/* ---------- pack ---------- */
+.pack { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.packHead { display: flex; flex-direction: column; }
+.packTitle { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 46px; line-height: 1; letter-spacing: -0.8px; }
+.packDates { margin: 6px 0 0; font-weight: 600; color: var(--accent); }
+.packSummary { margin: 6px 0 0; color: var(--ink-2); }
+.packProgress { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.packH { font-family: var(--serif); font-weight: 400; font-size: 26px; margin-top: 6px; }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checkRow { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-height: 56px; }
+.checkRow img { width: 48px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--sunk); flex-shrink: 0; }
+.checkRow .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--wood); display: grid; place-items: center; flex-shrink: 0; font-weight: 800; color: #fff; transition: background 0.15s; }
+.checkRow.on .box { background: var(--accent); border-color: var(--accent); }
+.checkRow.on .checkText strong { text-decoration: line-through; color: var(--muted); }
+.checkText { display: flex; flex-direction: column; }
+.checkText strong { font-weight: 600; font-size: 15px; }
+.checkText small { color: var(--accent); font-weight: 600; font-size: 12px; }
+.checkRow:focus-visible { outline: 2px solid var(--wood); outline-offset: 2px; }
+.dayPlan { display: flex; flex-direction: column; gap: 8px; }
+.dayRow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--sunk); }
+.dayLabel { display: flex; flex-direction: column; width: 108px; flex-shrink: 0; }
+.dayLabel strong { font-size: 14px; }
+.dayLabel small { color: var(--muted); font-size: 12px; }
+.dayPics { display: flex; gap: 6px; overflow-x: auto; }
+.dayPics img { width: 46px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--surface); }
+
+/* ---------- intro ---------- */
+.intro { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+.introSkip { align-self: flex-end; border: none; background: none; font: inherit; font-weight: 600; color: var(--muted); min-height: 44px; padding: 0 6px; cursor: pointer; }
+.introBody { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 440px; width: 100%; margin: 0 auto; animation: introIn 0.35s ease-out; }
+@keyframes introIn { from { opacity: 0; transform: translateY(10px); } }
+.introArt { width: 220px; height: 176px; color: var(--ink); margin-bottom: 18px; }
+.introBlob { fill: var(--shape-a); opacity: 0.7; }
+.introRod { color: var(--wood); stroke: var(--wood); }
+.introShirt { fill: var(--surface); }
+.introCloud { fill: var(--surface); }
+.introCount { margin: 0; font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
+.introTitle { margin: 4px 0 10px; font-family: var(--serif); font-weight: 400; font-size: 48px; line-height: 1; letter-spacing: -0.8px; outline: none; }
+.introText { margin: 0; font-size: 17px; color: var(--ink-2); }
+.introDots { display: flex; gap: 6px; justify-content: center; margin: 18px 0; }
+.introDots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width 0.2s; }
+.introDots span.on { width: 24px; background: var(--accent); }
+.introActions { display: flex; gap: 10px; max-width: 440px; width: 100%; margin: 0 auto; }
+.introActions .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .introBody { animation: none; } }

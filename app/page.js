@@ -6,6 +6,8 @@ import { resizeImage, cropImage, shrinkDataUrl } from '../lib/images';
 import { OutfitCard, EditSheet, CameraIcon, jsonPost } from '../components/shared';
 import ClosetView from '../components/ClosetView';
 import OutfitsView from '../components/OutfitsView';
+import PackView from '../components/PackView';
+import Intro from '../components/Intro';
 import AccountView from '../components/AccountView';
 import AuthScreen from '../components/AuthScreen';
 import CameraSheet from '../components/CameraSheet';
@@ -27,6 +29,7 @@ export default function Home() {
   const [moving, setMoving] = useState(false);
   const [camera, setCamera] = useState(false);
   const [localFit, setLocalFit] = useState('any');
+  const [intro, setIntro] = useState(false);
   const queue = useRef(Promise.resolve());
   const renderBlocked = useRef(false);
   const piecesFull = useRef(false);
@@ -91,6 +94,7 @@ export default function Home() {
       const info = await refreshMe();
       const localItems = (await get('items')) || [];
       setLocalFit((await get('fit')) || 'any');
+      if (!(await get('introDone'))) setIntro(true);
       if (info.user) {
         const res = await fetch('/api/closet', { cache: 'no-store' });
         if (res.ok) {
@@ -423,6 +427,7 @@ export default function Home() {
   const TABS = [
     ['closet', 'Closet'],
     ['outfits', 'Dress me'],
+    ['pack', 'Pack'],
     ['saved', 'Saved'],
     ['account', me.owner ? 'Owner' : 'Me'],
   ];
@@ -495,6 +500,24 @@ export default function Home() {
         />
       )}
 
+      {tab === 'pack' && (
+        <PackView
+          items={items}
+          byId={byId}
+          aiReady={aiReady}
+          onNeedPro={(t) => { needPro(t); refreshMe(); }}
+          onNeedSignIn={needSignIn}
+          fit={fit}
+        />
+      )}
+
+      {intro && loaded && (
+        <Intro
+          onDone={() => { setIntro(false); set('introDone', true).catch(() => {}); }}
+          onCamera={() => { setTab('closet'); openCamera(); }}
+        />
+      )}
+
       {tab === 'saved' && (
         <section>
           {saved.length === 0 ? (
@@ -533,6 +556,12 @@ function TabIcon({ id }) {
         </>
       )}
       {id === 'outfits' && <path {...common} d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z" />}
+      {id === 'pack' && (
+        <>
+          <rect {...common} x="4" y="7.5" width="16" height="12.5" rx="2.5" />
+          <path {...common} d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16" />
+        </>
+      )}
       {id === 'saved' && <path {...common} d="M12 20s-7-4.4-9-8.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 4.6C19 15.6 12 20 12 20z" />}
       {id === 'account' && (
         <>

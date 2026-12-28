@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { gate } from '../../../lib/server/gate';
 import { refund } from '../../../lib/server/plan';
 import { askClaude, lastJson, sourcesFrom, closetForAI, cleanOutfits } from '../../../lib/server/ai';
+import { readWhereWhen, weatherFor, weatherLine } from '../../../lib/server/weather';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -25,14 +26,16 @@ export async function POST(req) {
   const fit = ['mens', 'womens'].includes(body.fit) ? body.fit : 'any';
   const who = fit === 'mens' ? "I usually wear men's clothing. " : fit === 'womens' ? "I usually wear women's clothing. " : '';
   const today = new Date().toISOString().slice(0, 10);
+  const where = await readWhereWhen(ask, today);
+  const weather = await weatherFor(where, body.coords);
   const prompt = `You are a friendly, sharp personal stylist. Today is ${today}.
 ${who}Here is what I said about where I'm going or what I'm doing (my own words, maybe voice-typed):
 """${ask}"""
 
 1. If I named a specific restaurant, bar, venue, school, event or place, search the web for it to learn what kind of place it is,
    its dress code if it has one, and its vibe. If I didn't name a specific place, don't search; just use what I said.
-   If the weather matters and I gave a place and day, you may search for the forecast.
-2. Decide the dress code and vibe that fits.
+2. Decide the dress code and vibe that fits, and dress for this weather (layers if it's cold or the temperature swings, a rain jacket or boots if it's wet):
+   ${weatherLine(weather)}
 3. Using ONLY items from my closet below, make up to 3 outfits that match that formality and style.
    Each outfit needs (one top + one bottom) OR (one dress), plus shoes if I have any. Add a jacket or accessory when it helps.
    If my closet is missing something important, still give the closest outfits and say what's missing in "tip".
@@ -40,7 +43,7 @@ ${who}Here is what I said about where I'm going or what I'm doing (my own words,
 My closet (JSON): ${JSON.stringify(items)}
 
 Finish with ONLY this JSON as your final message, nothing after it:
-{"place":"if a specific place was named: one line on what it is (e.g. Upscale Italian, $$$), else empty","dressCode":"short label like Smart casual","vibe":"one short sentence on what to aim for","tip":"one short practical tip or what's missing, or empty","outfits":[{"ids":["id1","id2"],"name":"2-4 word name","why":"one short sentence on why it fits"}]}`;
+{"place":"if a specific place was named: one line on what it is (e.g. Upscale Italian, $$$), else empty","dressCode":"short label like Smart casual","vibe":"one short sentence on what to aim for","tip":"one short practical tip (mention the weather if it matters) or what's missing, or empty","outfits":[{"ids":["id1","id2"],"name":"2-4 word name","why":"one short sentence on why it fits"}]}`;
 
   try {
     const data = await askClaude({
@@ -56,6 +59,7 @@ Finish with ONLY this JSON as your final message, nothing after it:
       vibe: parsed.vibe ? String(parsed.vibe).slice(0, 220) : null,
       tip: parsed.tip ? String(parsed.tip).slice(0, 220) : null,
       outfits: cleanOutfits(parsed.outfits, items),
+      weather,
       sources: sourcesFrom(data),
     });
   } catch (e) {
