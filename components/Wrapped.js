@@ -110,7 +110,7 @@ async function shareCard(w) {
   const css = getComputedStyle(document.documentElement);
   const v = (n, f) => css.getPropertyValue(n).trim() || f;
   const ink = v('--ink', '#2a2c2b');
-  const accent = v('--tag', '#c8382a');
+  const accent = v('--tag', '#7b1e2c');
   const kraft = v('--kraft', '#c9a26b');
   const bg = v('--bg', '#e9d8bc');
   g.fillStyle = ink;

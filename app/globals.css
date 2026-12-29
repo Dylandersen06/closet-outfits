@@ -1,10 +1,10 @@
 /* Hanger — a calm, photo-first closet app.
    Linen background, white surfaces, warm wood for rods and hangers, charcoal for actions. */
 /* Hanger's palette, taken from a clothing hang tag:
-   tag red (the signature color), kraft (the tag card), ink (the printing) and paper (the background). */
+   tag maroon (the signature color), kraft (the tag card), ink (the printing) and paper (the background). */
 :root {
-  --tag: #c8382a;          /* signature red: buttons, camera, highlights */
-  --tag-soft: #f3c9bd;
+  --tag: #7b1e2c;          /* signature maroon: buttons, camera, highlights */
+  --tag-soft: #e6c2c0;
   --kraft: #c9a26b;        /* hang tag card, rods */
   --kraft-soft: #f4e6cc;
   --ink-brand: #211a17;    /* near-black brown */
@@ -22,13 +22,13 @@
   --wood-light: #d6ad76;
   --wood-dark: #8a6434;
   --accent: var(--tag);
-  --tab-on: #f2836a;
+  --tab-on: #e3959e;
   --top-bg: rgba(233, 216, 188, 0.94);
-  --glow: rgba(200, 56, 42, 0.4);
-  --ring: rgba(200, 56, 42, 0.2);
+  --glow: rgba(123, 30, 44, 0.4);
+  --ring: rgba(123, 30, 44, 0.2);
   --scrim: rgba(33, 26, 23, 0.55);
-  --sage: #fbe3dc;
-  --sage-ink: #9b2a1f;
+  --sage: #f2dcd6;
+  --sage-ink: #6b1825;
   --warn: #f7e5c3;
   --danger: #a3362e;
   --radius: 14px;
