@@ -1,52 +1,39 @@
 /* Hanger — a calm, photo-first closet app.
    Linen background, white surfaces, warm wood for rods and hangers, charcoal for actions. */
+/* Hanger's palette, taken from a clothing hang tag:
+   tag red (the signature color), kraft (the tag card), ink (the printing) and paper (the background). */
 :root {
-  --bg: #efeae1;
-  --surface: #faf7f1;
-  --sunk: #e4ddd1;
-  --rail-alt: #e9e3d8;
-  --ink: #2a2c2b;
-  --ink-2: #4a4d4b;
-  --muted: #76766e;
-  --line: #ddd5c8;
-  --wood: #b8925f;
-  --wood-light: #d2b080;
-  --wood-dark: #8c6a3e;
-  --accent: #587a5c;
-  --tab-on: #a9c4a8;
-  --top-bg: rgba(239, 234, 225, 0.92);
-  --glow: rgba(88, 122, 92, 0.35);
-  --ring: rgba(88, 122, 92, 0.2);
-  --scrim: rgba(42, 44, 43, 0.5);
-  --sage: #e2e9d6;
-  --sage-ink: #4a5d33;
-  --warn: #f6e6c8;
+  --tag: #c8382a;          /* signature red: buttons, camera, highlights */
+  --tag-soft: #f3c9bd;
+  --kraft: #c9a26b;        /* hang tag card, rods */
+  --kraft-soft: #ead8bb;
+  --ink-brand: #211a17;    /* near-black brown */
+  --paper: #f6f0e6;        /* cream background */
+
+  --bg: var(--paper);
+  --surface: #fffaf2;
+  --sunk: #efe5d5;
+  --rail-alt: #f2e9db;
+  --ink: var(--ink-brand);
+  --ink-2: #4a3f39;
+  --muted: #7d6f63;
+  --line: #e4d6c2;
+  --wood: #b98b52;
+  --wood-light: #d6ad76;
+  --wood-dark: #8a6434;
+  --accent: var(--tag);
+  --tab-on: #f2836a;
+  --top-bg: rgba(246, 240, 230, 0.92);
+  --glow: rgba(200, 56, 42, 0.4);
+  --ring: rgba(200, 56, 42, 0.2);
+  --scrim: rgba(33, 26, 23, 0.55);
+  --sage: #fbe3dc;
+  --sage-ink: #9b2a1f;
+  --warn: #f7e5c3;
   --danger: #a3362e;
   --radius: 14px;
   --sans: 'Plus Jakarta Sans', -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --tabbar: 68px;
-}
-/* Women's fit: plum and blush */
-:root[data-theme="womens"] {
-  --bg: #f6ece9;
-  --surface: #fffaf8;
-  --sunk: #efdfdb;
-  --rail-alt: #f3e4e0;
-  --ink: #3b1f3a;
-  --ink-2: #5b4159;
-  --muted: #84697b;
-  --line: #e8d3ce;
-  --wood: #9a6b55;
-  --wood-light: #b98a72;
-  --wood-dark: #75493a;
-  --accent: #c4506a;
-  --tab-on: #f2a1ae;
-  --top-bg: rgba(246, 236, 233, 0.92);
-  --glow: rgba(196, 80, 106, 0.38);
-  --ring: rgba(196, 80, 106, 0.2);
-  --scrim: rgba(59, 31, 58, 0.5);
-  --sage: #f6dde2;
-  --sage-ink: #8a2f47;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -62,7 +49,7 @@ a { color: var(--wood-dark); }
   margin-bottom: 8px;
 }
 .wordmark { font-weight: 800; font-size: 28px; letter-spacing: -0.8px; margin: 0; color: var(--ink); }
-.wordmark::after { content: '.'; color: var(--accent); }
+.wordmark::after { content: '.'; color: var(--tag); }
 .topAdd {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
@@ -332,8 +319,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--wood); box-shad
 }
 
 /* ---------- character: serif, shapes, grain, tags ---------- */
-:root { --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif; --shape-a: #d9c7a8; --shape-b: #c9d6c3; --shape-c: #e8d9c2; }
-:root[data-theme="womens"] { --shape-a: #ecc2c8; --shape-b: #e3cfc0; --shape-c: #f2d6d0; }
+:root { --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif; --shape-a: var(--kraft-soft); --shape-b: var(--tag-soft); --shape-c: #eadfcd; }
 body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: 0.35; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -344,7 +330,7 @@ body::after {
 .shape.arch::after { content: ''; position: absolute; inset: 18px 18px 0; border-radius: 102px 102px 0 0; border: 2px solid var(--surface); border-bottom: 0; opacity: 0.8; }
 .shape.sun { width: 150px; height: 150px; border-radius: 50%; left: -60px; top: 46%; background: var(--shape-b); opacity: 0.6; }
 .shape.pill { width: 210px; height: 64px; border-radius: 40px; right: 8%; bottom: 14%; background: var(--shape-c); transform: rotate(-14deg); opacity: 0.7; }
-.shape.stitch { width: 300px; left: -40px; top: 16px; color: var(--wood); opacity: 0.35; }
+.shape.stitch { width: 300px; left: -40px; top: 16px; color: var(--tag); opacity: 0.45; }
 
 .wordmark { font-family: var(--serif); font-weight: 400; font-size: 34px; letter-spacing: -0.5px; }
 .auth .wordmark { font-size: 64px; }
@@ -353,8 +339,8 @@ body::after {
 .heroKicker { margin: 0; font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--muted); line-height: 1; }
 .heroTitle { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 64px; line-height: 0.95; letter-spacing: -1.5px; color: var(--ink); }
 .heroStats { display: flex; gap: 8px; margin-top: 12px; }
-.heroStats span { padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px dashed var(--wood); font-size: 13px; color: var(--ink-2); }
-.heroStats strong { color: var(--accent); font-size: 15px; margin-right: 2px; }
+.heroStats span { padding: 6px 12px; border-radius: 999px; background: var(--kraft-soft); border: 1px dashed var(--kraft); font-size: 13px; color: var(--ink); }
+.heroStats strong { color: var(--sage-ink); font-size: 15px; margin-right: 2px; }
 
 .railHead h2 { font-family: var(--serif); font-weight: 400; font-size: 27px; letter-spacing: -0.3px; }
 .railHead .count { font-family: var(--sans); display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 12px; vertical-align: 5px; }
@@ -367,12 +353,12 @@ body::after {
 .hanging:active .hangPhoto { transform: none; }
 .hangTag {
   position: relative; margin-top: 8px; padding: 5px 10px 5px 18px; max-width: 100%; border-radius: 3px 8px 8px 3px;
-  background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.25;
+  background: var(--kraft-soft); border: 1px solid #dcc49e; font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.25;
   display: flex; flex-direction: column; align-items: flex-start; text-align: left; transform: rotate(calc(var(--tilt, 0deg) * -2));
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.hangTag em { font-style: normal; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); font-weight: 700; }
-.hangTag .hole { position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; border: 1.5px solid var(--wood); background: var(--bg); }
+.hangTag em { font-style: normal; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--sage-ink); font-weight: 700; }
+.hangTag .hole { position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; border: 1.5px solid var(--tag); background: var(--bg); }
 @media (prefers-reduced-motion: reduce) { .hanging { transition: none; } }
 
 .askLabel { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: -0.5px; }
@@ -510,3 +496,13 @@ body::after {
 /* header spans the whole width so nothing peeks past its edges */
 .top { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; z-index: 30; }
 @media (max-width: 520px) { .top { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }
+
+/* ---------- brand details ---------- */
+.wrapDot { background: var(--tag); box-shadow: 0 0 0 3px var(--kraft); }
+.wrapped.tone-kraft { background: var(--kraft); color: var(--ink); }
+.introBlob { fill: var(--kraft-soft); }
+.wxCard.wxk-sun::after { background: var(--kraft); }
+.wxCard::after { background: var(--tag); }
+.packDates, .introCount { color: var(--sage-ink); }
+.ideaLink { border-color: var(--kraft); }
+.askLabel em { color: var(--tag); }

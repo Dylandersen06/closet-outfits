@@ -77,7 +77,7 @@ function slides(w) {
   ];
   if (w.color) out.push({ tone: 'color', hex: w.color.hex, kicker: 'Your color', big: cap(w.color.name), line: `${w.color.n} of your pieces are ${w.color.name}. It’s basically your uniform.` });
   if (w.section) out.push({ tone: 'accent', kicker: 'Most stocked rack', big: w.section.name, line: `${w.section.n} ${w.section.n === 1 ? 'piece' : 'pieces'}. You know what you like.` });
-  if (w.brand) out.push({ tone: 'sunk', kicker: 'Brand loyalty', big: w.brand.name, line: `${w.brand.n} pieces with their name on it.` });
+  if (w.brand) out.push({ tone: 'kraft', kicker: 'Brand loyalty', big: w.brand.name, line: `${w.brand.n} pieces with their name on it.` });
   if (w.mvp) {
     out.push({
       tone: 'ink',
@@ -110,20 +110,19 @@ async function shareCard(w) {
   const css = getComputedStyle(document.documentElement);
   const v = (n, f) => css.getPropertyValue(n).trim() || f;
   const ink = v('--ink', '#2a2c2b');
-  const accent = v('--accent', '#587a5c');
-  const bg = v('--bg', '#efeae1');
+  const accent = v('--tag', '#c8382a');
+  const kraft = v('--kraft', '#c9a26b');
+  const bg = v('--bg', '#f6f0e6');
   g.fillStyle = ink;
   g.fillRect(0, 0, 1080, 1920);
   g.fillStyle = accent;
   g.beginPath();
   g.arc(980, 260, 330, 0, Math.PI * 2);
   g.fill();
-  g.globalAlpha = 0.25;
-  g.fillStyle = bg;
+  g.fillStyle = kraft;
   g.beginPath();
   g.ellipse(120, 1650, 360, 140, -0.3, 0, Math.PI * 2);
   g.fill();
-  g.globalAlpha = 1;
   g.fillStyle = bg;
   const serif = "'Instrument Serif', Georgia, serif";
   const sans = "'Plus Jakarta Sans', Arial, sans-serif";
