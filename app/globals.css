@@ -6,24 +6,24 @@
   --tag: #c8382a;          /* signature red: buttons, camera, highlights */
   --tag-soft: #f3c9bd;
   --kraft: #c9a26b;        /* hang tag card, rods */
-  --kraft-soft: #ead8bb;
+  --kraft-soft: #f4e6cc;
   --ink-brand: #211a17;    /* near-black brown */
-  --paper: #f6f0e6;        /* cream background */
+  --paper: #e9d8bc;        /* light kraft tan background */
 
   --bg: var(--paper);
-  --surface: #fffaf2;
-  --sunk: #efe5d5;
-  --rail-alt: #f2e9db;
+  --surface: #fdf7ec;
+  --sunk: #dfcaa6;
+  --rail-alt: #e3cfae;
   --ink: var(--ink-brand);
   --ink-2: #4a3f39;
-  --muted: #7d6f63;
-  --line: #e4d6c2;
+  --muted: #6b5a4a;
+  --line: #d5bf99;
   --wood: #b98b52;
   --wood-light: #d6ad76;
   --wood-dark: #8a6434;
   --accent: var(--tag);
   --tab-on: #f2836a;
-  --top-bg: rgba(246, 240, 230, 0.92);
+  --top-bg: rgba(233, 216, 188, 0.94);
   --glow: rgba(200, 56, 42, 0.4);
   --ring: rgba(200, 56, 42, 0.2);
   --scrim: rgba(33, 26, 23, 0.55);
@@ -319,7 +319,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--wood); box-shad
 }
 
 /* ---------- character: serif, shapes, grain, tags ---------- */
-:root { --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif; --shape-a: var(--kraft-soft); --shape-b: var(--tag-soft); --shape-c: #eadfcd; }
+:root { --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif; --shape-a: #dcc49c; --shape-b: var(--tag-soft); --shape-c: #f3e8d5; }
 body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: 0.35; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");

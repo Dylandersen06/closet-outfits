@@ -112,7 +112,7 @@ async function shareCard(w) {
   const ink = v('--ink', '#2a2c2b');
   const accent = v('--tag', '#c8382a');
   const kraft = v('--kraft', '#c9a26b');
-  const bg = v('--bg', '#f6f0e6');
+  const bg = v('--bg', '#e9d8bc');
   g.fillStyle = ink;
   g.fillRect(0, 0, 1080, 1920);
   g.fillStyle = accent;
